@@ -85,6 +85,9 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .mxb{min-height:36px;padding:4px 8px;font-size:13px;background:none;border-color:transparent;white-space:nowrap}.mxb:hover{border-color:var(--line)}
 [hidden]{display:none!important}
 @media(max-width:600px){.ticket{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bgstrip{display:flex;gap:18px;overflow-x:auto;padding:8px max(2.5vw,12px);border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap;background:var(--panel)}
+.bgstrip .sitem b{color:var(--muted);font-weight:600}
+.bgbox{position:relative;height:clamp(320px,55vh,560px)}.bgbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:22px 0 40px}
 @media(max-width:600px){.gauge{height:380px}.hide-s{display:none}table{font-size:13px}}
 </style>
@@ -102,6 +105,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
   <button id="openSettings" type="button">Keys &amp; wallets</button>
 </div></div>
 
+<div class="bgstrip" id="bgStrip" aria-label="Bitget live prices"></div>
 <div class="tape" id="tape"></div>
 
 <main class="wrap">
@@ -115,13 +119,19 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
     <button type="button" data-tf="position" aria-pressed="false">Position · 1D</button>
   </div>
   <p class="muted" id="tfNote" style="font-size:13px;margin:0 0 12px"></p>
+  <div class="card" id="bgChartCard" style="margin-bottom:14px;padding:12px">
+    <div class="coin-head" style="margin-bottom:6px"><h3 id="bgTitle">Bitget chart</h3><div class="tabs" id="bgCoinTabs" style="margin:0"></div></div>
+    <div class="muted num" id="bgOhlc" style="font-size:12px;white-space:normal;min-height:18px"></div>
+    <div class="bgbox"><canvas id="bgCanvas" role="img" aria-label="Bitget candlestick chart with EMA 20, EMA 50 and the setup's entry, stop and targets"></canvas></div>
+    <p class="muted" style="font-size:12px;margin:6px 0 0"><span style="color:#7fd6ff">━</span> EMA 20 · <span class="warn">━</span> EMA 50 · dashed lines are the setup's entry, stop and targets. Candles and volume come straight from Bitget and update with every trade.</p>
+  </div>
   <div class="card scroll" style="margin-bottom:14px"><table><thead><tr><th>Coin</th><th>Scalp</th><th>Day</th><th>Swing</th><th>Position</th></tr></thead><tbody id="mxBody"></tbody></table></div>
   <div class="grid g3" id="coinCards"></div>
   <p class="muted" style="font-size:13px;margin:10px 0 0">Prices stream tick by tick from Bitget's public feed, and setups recalculate every second from real Bitget candles (EMA 20/50, RSI 14, MACD 12/26/9, Bollinger %B, ATR 14, swing levels). These are mechanical rules, not predictions.</p>
 </section>
 
 <section class="band" id="chartSec">
-  <div class="sec-head"><h2>Chart</h2>
+  <div class="sec-head"><h2>Stock chart</h2>
     <div class="row" style="flex:0 1 auto">
       <select id="intervalSel" aria-label="Chart interval">
         <option value="1">1 min</option><option value="5">5 min</option><option value="15" selected>15 min</option>
@@ -131,7 +141,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
   </div>
   <div class="tabs" id="chartTabs"></div>
   <div class="chart" id="mainChart"></div>
-  <p class="muted" style="font-size:13px;margin:8px 0 0">RSI, MACD and an EMA are preloaded. Use the chart's Indicators menu to add VWAP, Bollinger Bands or volume profile. Stock quotes may be delayed by the data provider.</p>
+  <p class="muted" style="font-size:13px;margin:8px 0 0">Stocks only (Bitget doesn't list them), drawn by a TradingView embed. RSI, MACD and an EMA are preloaded. Quotes may be delayed by the data provider.</p>
 </section>
 
 <section class="band" id="stocks">
@@ -274,16 +284,15 @@ tv($('tape'), 'ticker-tape', {...T, displayMode:'adaptive', showSymbolLogo:true,
   {proName:'FOREXCOM:SPXUSD', title:'S&P 500'}, {proName:'FOREXCOM:NSXUSD', title:'Nasdaq 100'},
   {proName:'AMEX:SPY', title:'SPY'}, {proName:'NASDAQ:QQQ', title:'QQQ'},
   {proName:'NASDAQ:SOXX', title:'SOXX'}, {proName:'AMEX:SOXL', title:'SOXL'},
-  {proName:'NASDAQ:NVDA', title:'NVDA'}, {proName:'BITGET:BTCUSDT', title:'BTC'},
-  {proName:'BITGET:ETHUSDT', title:'ETH'}, {proName:'BITGET:SOLUSDT', title:'SOL'},
+  {proName:'NASDAQ:NVDA', title:'NVDA'},
   {proName:'TVC:VIX', title:'VIX'}, {proName:'TVC:DXY', title:'DXY'}, {proName:'TVC:US10Y', title:'US 10Y'}
 ]});
 
 const CHART_SYMS = [
   ['AMEX:SOXL','SOXL'],['NASDAQ:SOXX','SOXX'],['NASDAQ:QQQ','QQQ'],['AMEX:SPY','SPY'],
-  ['NASDAQ:NVDA','NVDA'],['BITGET:BTCUSDT','BTC'],['BITGET:ETHUSDT','ETH'],['BITGET:SOLUSDT','SOL']
+  ['NASDAQ:NVDA','NVDA'],['NASDAQ:AMD','AMD'],['NASDAQ:AVGO','AVGO']
 ];
-let chartSym = store.get('md.chartSym', 'AMEX:SOXL');
+let chartSym = store.get('md.chartSym', 'AMEX:SOXL'); if (!CHART_SYMS.some(x => x[0] === chartSym)) chartSym = 'AMEX:SOXL';
 let chartInt = store.get('md.chartInt', '15');
 $('intervalSel').value = chartInt;
 function drawChart(){
@@ -310,7 +319,6 @@ GAUGES.forEach((g,i) => tv($('gauge'+i), 'technical-analysis', {...T, interval:'
 tv($('quotesW'), 'market-quotes', {...T, width:'100%', height:'100%', showSymbolLogo:true, symbolsGroups:[
   {name:'Indices & ETFs', symbols:[{name:'FOREXCOM:SPXUSD',displayName:'S&P 500'},{name:'FOREXCOM:NSXUSD',displayName:'Nasdaq 100'},{name:'AMEX:SPY',displayName:'SPY'},{name:'NASDAQ:QQQ',displayName:'QQQ'},{name:'NASDAQ:SOXX',displayName:'SOXX'},{name:'AMEX:SOXL',displayName:'SOXL'},{name:'AMEX:SOXS',displayName:'SOXS (3× inverse)'}]},
   {name:'Semis', symbols:[{name:'NASDAQ:NVDA',displayName:'Nvidia'},{name:'NASDAQ:AVGO',displayName:'Broadcom'},{name:'NASDAQ:AMD',displayName:'AMD'},{name:'NYSE:TSM',displayName:'TSMC'},{name:'NASDAQ:MU',displayName:'Micron'},{name:'NASDAQ:ASML',displayName:'ASML'},{name:'NASDAQ:INTC',displayName:'Intel'},{name:'NASDAQ:QCOM',displayName:'Qualcomm'},{name:'NASDAQ:AMAT',displayName:'Applied Materials'},{name:'NASDAQ:MRVL',displayName:'Marvell'}]},
-  {name:'Crypto', symbols:[{name:'BITGET:BTCUSDT',displayName:'Bitcoin'},{name:'BITGET:ETHUSDT',displayName:'Ether'},{name:'BITGET:SOLUSDT',displayName:'Solana'},{name:'CRYPTOCAP:BTC.D',displayName:'BTC dominance'}]},
   {name:'Macro', symbols:[{name:'TVC:VIX',displayName:'VIX'},{name:'TVC:DXY',displayName:'US Dollar'},{name:'TVC:US10Y',displayName:'US 10Y yield'},{name:'TVC:GOLD',displayName:'Gold'},{name:'TVC:USOIL',displayName:'WTI crude'}]}
 ]});
 tv($('heatW'), 'stock-heatmap', {colorTheme:'dark', isTransparent:true, locale:'en', dataSource:'NASDAQ100', grouping:'sector', blockSize:'market_cap_basic', blockColor:'change', hasTopBar:false, isDataSetEnabled:false, isZoomEnabled:true, hasSymbolTooltip:true, isMonoSize:false, width:'100%', height:'100%', exchanges:[]});
@@ -491,12 +499,14 @@ function onMessage(ev){
   let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
   if (m.event === 'error') { bgStatus('wait', 'Bitget: ' + String(m.msg || m.code || 'error')); return; }
   if (!m.arg || !Array.isArray(m.data)) return;
+  if (m.arg.channel === 'ticker' && m.data[0]) { const d = m.data[0]; stripTicks[m.arg.instId] = {last:+d.lastPr, open:+d.open24h}; paintStrip(m.arg.instId); }
   const co = COINS.find(c => c.inst === m.arg.instId); if (!co) return;
   const st = C[co.inst], ch = m.arg.channel;
   if (ch === 'ticker') {
     const d = m.data[0]; if (!d) return;
     st.tick = {last:+d.lastPr, open:+d.open24h, high:+d.high24h, low:+d.low24h, bid:+d.bidPr, ask:+d.askPr, chg:+d.change24h};
     lastPx[co.id] = st.tick.last; paintPrice(co);
+    if (co.inst === BGC.coin) { const bars = st.bars[curTf]; if (bars && bars.length) { const b = bars[bars.length-1]; b.c = st.tick.last; b.h = Math.max(b.h, b.c); b.l = Math.min(b.l, b.c); } drawBG(); }
   } else if (ch === 'trade') {
     for (const t of m.data) {
       const price = +t.price, size = +t.size, val = price * size;
@@ -505,7 +515,8 @@ function onMessage(ev){
   } else {
     const tf = TFS.find(x => x.ch === ch); if (!tf) return;
     const rows = m.data.map(toBar);
-    st.bars[tf.k] = mergeBars(m.action === 'snapshot' ? (st.bars[tf.k] || []) : (st.bars[tf.k] || []), rows);
+    st.bars[tf.k] = mergeBars(st.bars[tf.k] || [], rows);
+    if (co.inst === BGC.coin && tf.k === curTf) drawBG();
     if (m.action === 'snapshot' && st.bars[tf.k].length < 120) backfill(co, tf);
     dirty = true;
   }
@@ -517,6 +528,7 @@ function connect(){
   ws.onopen = () => {
     connected = true; backoff = 1000;
     const args = [];
+    for (const [inst] of STRIP) if (!COINS.some(c => c.inst === inst)) args.push({instType:'SPOT', channel:'ticker', instId:inst});
     for (const co of COINS) {
       args.push({instType:'SPOT', channel:'ticker', instId:co.inst}, {instType:'SPOT', channel:'trade', instId:co.inst});
       for (const tf of TFS) args.push({instType:'SPOT', channel:tf.ch, instId:co.inst});
@@ -647,7 +659,7 @@ let lastW = 0;
 function tickRender(){
   const w = document.body.clientWidth; if (w !== lastW) { lastW = w; dirty = true; }
   if (!dirty) return; dirty = false;
-  computeSetups(); renderCards(); renderMatrix(); renderPrints();
+  computeSetups(); renderCards(); renderMatrix(); renderPrints(); drawBG();
 }
 setInterval(() => {
   if (document.hidden) return;
@@ -659,6 +671,91 @@ setInterval(() => {
   if (C.BTCUSDT.tick) dirty = true;
   tickRender();
 }, 1000);
+/* ---------- Bitget candlestick chart (own renderer, Bitget data only) ---------- */
+const BGC = {coin:store.get('md.bgcoin', 'BTCUSDT'), hover:null, raf:0};
+const STRIP = [['BTCUSDT','BTC'],['ETHUSDT','ETH'],['SOLUSDT','SOL'],['XRPUSDT','XRP'],['BNBUSDT','BNB'],['DOGEUSDT','DOGE']];
+const stripTicks = {};
+$('bgStrip').innerHTML = STRIP.map(([i, s]) => `<span class="sitem"><b>${s}</b> <span class="num" id="st-${i}">—</span> <span class="num" id="sc-${i}"></span></span>`).join('');
+function paintStrip(inst){
+  const t = stripTicks[inst]; if (!t) return;
+  const p = $('st-' + inst), c = $('sc-' + inst); if (!p) return;
+  p.textContent = usd(t.last); const ch = t.open ? (t.last / t.open - 1) * 100 : 0;
+  c.textContent = pct(ch); c.className = 'num ' + (ch >= 0 ? 'up' : 'down');
+}
+$('bgCoinTabs').innerHTML = COINS.map(co => `<button type="button" data-inst="${co.inst}" aria-pressed="${co.inst === BGC.coin}">${co.id}/USDT</button>`).join('');
+$('bgCoinTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; BGC.coin = b.dataset.inst; store.set('md.bgcoin', BGC.coin); for (const x of $('bgCoinTabs').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); drawBG(); });
+
+function drawBG(){ cancelAnimationFrame(BGC.raf); BGC.raf = requestAnimationFrame(paintBG); }
+function paintBG(){
+  const cv = $('bgCanvas'), box = cv.parentElement, W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  const UP = col('--up'), DN = col('--down'), INK = col('--ink'), MUT = col('--muted'), LINE = col('--line'), WARN = col('--warn'), PANEL = col('--panel');
+  const all = (C[BGC.coin] && C[BGC.coin].bars[curTf]) || [];
+  const co = COINS.find(c => c.inst === BGC.coin), tf = TFS.find(t => t.k === curTf);
+  $('bgTitle').textContent = `${co.id}/USDT · ${tf.ch.replace('candle', '')} candles · Bitget spot`;
+  g.font = '11px Inter, system-ui, sans-serif';
+  if (all.length < 2) { g.fillStyle = MUT; g.fillText('Waiting for Bitget candles…', 12, 24); return; }
+  const axisW = 70, timeH = 20, padT = 8, volH = Math.round((H - timeH) * 0.16);
+  const plotW = W - axisW, priceH = H - timeH - volH - padT;
+  const n = Math.max(30, Math.min(160, Math.floor(plotW / 7)));
+  const vis = all.slice(-n), step = plotW / n, bw = Math.max(1, step * 0.68);
+  const closes = all.map(b => b.c), e20 = ema(closes, 20).slice(-vis.length), e50 = ema(closes, 50).slice(-vis.length);
+  const su = C[BGC.coin].setups[curTf];
+  const lv = su ? (su.side !== 'Wait' ? [['Entry', su.entry, INK], ['Stop', su.stop, DN], ['T1', su.t1, UP], ['T2', su.t2, UP]] : [['Break up', su.trigLong, WARN], ['Break down', su.trigShort, WARN]]) : [];
+  let lo = Math.min(...vis.map(b => b.l)), hi = Math.max(...vis.map(b => b.h));
+  for (const [, v] of lv) if (v != null && isFinite(v) && v > lo - (hi - lo) * 0.6 && v < hi + (hi - lo) * 0.6) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const pad = (hi - lo) * 0.05 || hi * 0.002; lo -= pad; hi += pad;
+  const y = v => padT + (hi - v) / (hi - lo) * priceH;
+  const x = i => i * step + step / 2;
+  // grid + price axis
+  const ticks = 5; g.strokeStyle = LINE; g.lineWidth = 1; g.fillStyle = MUT; g.textAlign = 'left';
+  for (let k = 0; k <= ticks; k++) { const v = lo + (hi - lo) * k / ticks, yy = Math.round(y(v)) + 0.5; g.beginPath(); g.moveTo(0, yy); g.lineTo(plotW, yy); g.stroke(); g.fillText(usd(v), plotW + 6, yy + 4); }
+  // volume
+  const vmax = Math.max(...vis.map(b => b.v)) || 1, vy0 = H - timeH;
+  vis.forEach((b, i) => { g.fillStyle = (b.c >= b.o ? UP : DN) + '55'; const hh = b.v / vmax * (volH - 4); g.fillRect(x(i) - bw / 2, vy0 - hh, bw, hh); });
+  // candles
+  vis.forEach((b, i) => {
+    const c = b.c >= b.o ? UP : DN; g.strokeStyle = c; g.fillStyle = c;
+    g.beginPath(); g.moveTo(Math.round(x(i)) + 0.5, y(b.h)); g.lineTo(Math.round(x(i)) + 0.5, y(b.l)); g.stroke();
+    const top = y(Math.max(b.o, b.c)), bot = y(Math.min(b.o, b.c)); g.fillRect(x(i) - bw / 2, top, bw, Math.max(1, bot - top));
+  });
+  // EMAs
+  for (const [arr, c] of [[e20, '#7fd6ff'], [e50, WARN]]) { g.strokeStyle = c; g.lineWidth = 1.3; g.beginPath(); let st = false; arr.forEach((v, i) => { if (v == null) return; st ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); st = true; }); g.stroke(); }
+  g.lineWidth = 1;
+  // setup levels (labels nudged apart)
+  const marks = lv.filter(([, v]) => v != null && isFinite(v) && v >= lo && v <= hi).map(([lab, v, c]) => ({lab, v, c, ly:y(v)})).sort((a, b) => a.ly - b.ly);
+  for (let i = 1; i < marks.length; i++) if (marks[i].ly - marks[i-1].ly < 15) marks[i].ly = marks[i-1].ly + 15;
+  for (const mk of marks) {
+    g.setLineDash([5, 4]); g.strokeStyle = mk.c; g.beginPath(); g.moveTo(0, y(mk.v)); g.lineTo(plotW, y(mk.v)); g.stroke(); g.setLineDash([]);
+    const label = `${mk.lab} ${usd(mk.v)}`, tw = g.measureText(label).width + 8;
+    g.fillStyle = PANEL; g.fillRect(plotW - tw - 4, mk.ly - 8, tw, 15); g.fillStyle = mk.c; g.textAlign = 'right'; g.fillText(label, plotW - 8, mk.ly + 3); g.textAlign = 'left';
+  }
+  // last price tag
+  const last = vis[vis.length - 1], ly = y(last.c), lc = last.c >= last.o ? UP : DN;
+  g.strokeStyle = lc; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(0, ly); g.lineTo(plotW, ly); g.stroke(); g.setLineDash([]);
+  g.fillStyle = lc; g.fillRect(plotW + 1, ly - 9, axisW - 2, 18); g.fillStyle = '#08110c'; g.font = '600 11px Inter, system-ui, sans-serif'; g.fillText(usd(last.c), plotW + 5, ly + 4); g.font = '11px Inter, system-ui, sans-serif';
+  // time axis
+  g.fillStyle = MUT; g.textAlign = 'center';
+  const long = (vis[vis.length-1].t - vis[0].t) > 3 * 864e5;
+  const tf2 = new Intl.DateTimeFormat([], long ? {month:'short', day:'numeric'} : {hour:'2-digit', minute:'2-digit'});
+  const every = Math.ceil(vis.length / Math.max(2, Math.floor(plotW / 90)));
+  for (let i = every; i < vis.length - 2; i += every) g.fillText(tf2.format(vis[i].t), x(i), H - 6);
+  g.textAlign = 'left';
+  // crosshair + readout
+  let hb = last, hi_ = vis.length - 1;
+  if (BGC.hover != null) { hi_ = Math.max(0, Math.min(vis.length - 1, Math.floor(BGC.hover / step))); hb = vis[hi_];
+    g.strokeStyle = MUT; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x(hi_), padT); g.lineTo(x(hi_), H - timeH); g.stroke(); g.setLineDash([]); }
+  const dt = new Intl.DateTimeFormat([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}).format(hb.t);
+  $('bgOhlc').textContent = `${dt}  O ${usd(hb.o)}  H ${usd(hb.h)}  L ${usd(hb.l)}  C ${usd(hb.c)}  Vol ${hb.v.toLocaleString('en-US', {maximumFractionDigits:2})}`;
+}
+$('bgCanvas').addEventListener('pointermove', e => { const r = e.currentTarget.getBoundingClientRect(); BGC.hover = e.clientX - r.left; drawBG(); });
+$('bgCanvas').addEventListener('pointerleave', () => { BGC.hover = null; drawBG(); });
+new ResizeObserver(drawBG).observe($('bgCanvas').parentElement);
+
 setTf(curTf);
 connect();
 
