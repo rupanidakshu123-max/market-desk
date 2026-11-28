@@ -1,0 +1,5 @@
+<!DOCTYPE html><html><body style="background:#111">
+<script>
+const C=['TVC:VIX','CBOE:VIX','CAPITALCOM:VIX','PEPPERSTONE:VIX','FOREXCOM:VIX','AMEX:VIXY','BATS:VIXY','CBOE:VIXY','TVC:DXY','CAPITALCOM:DXY','TVC:US10Y','TVC:GOLD'];
+for(const s of C){const d=document.createElement('div');d.id='w-'+s;d.style.height='130px';d.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';sc.async=true;sc.textContent=JSON.stringify({symbol:s,width:'100%',colorTheme:'dark',isTransparent:false,locale:'en'});d.firstChild.appendChild(sc);document.body.appendChild(d);}
+</script></body></html>
