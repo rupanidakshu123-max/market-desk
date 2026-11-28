@@ -88,6 +88,18 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .bgstrip{display:flex;gap:18px;overflow-x:auto;padding:8px max(2.5vw,12px);border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap;background:var(--panel)}
 .bgstrip .sitem b{color:var(--muted);font-weight:600}
 .bgbox{position:relative;height:clamp(320px,55vh,560px)}.bgbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.chatfab{position:fixed;right:16px;bottom:16px;z-index:30;background:var(--mint);color:#08110c;border-color:var(--mint);font-weight:600;border-radius:999px;padding:10px 18px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.sheet{position:fixed;inset:auto 0 0 0;z-index:40;max-height:min(85vh,720px);display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.6)}
+@media(min-width:900px){.sheet{inset:auto 16px 16px auto;width:460px;border:1px solid var(--line);border-radius:16px}}
+.sheet header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sheet .small{min-height:36px;font-size:13px;padding:4px 10px}
+.msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.msg{padding:9px 12px;border-radius:12px;max-width:92%;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#1f3b2c}.msg.ai{align-self:flex-start;background:var(--panel2)}.msg.ai div{min-height:1.2em}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}.chips button{min-height:36px;font-size:13px;padding:4px 10px;border-radius:999px}
+.composer{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.composer textarea{flex:1;font:inherit;font-size:16px;padding:10px;resize:none;min-height:44px;max-height:120px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+.newslist{list-style:none;margin:0;padding:0 12px}.newslist li{padding:9px 0;border-bottom:1px solid var(--line)}.newslist a{color:var(--ink);text-decoration:none;font-weight:500}.newslist a:hover{text-decoration:underline}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:22px 0 40px}
 @media(max-width:600px){.gauge{height:380px}.hide-s{display:none}table{font-size:13px}}
 </style>
@@ -96,6 +108,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 
 <div class="bar"><div class="wrap">
   <div class="brand">Market<b>Desk</b></div>
+  <span class="chip muted" title="If this isn't the newest version, close the page fully and reopen it">Version Nov 28 · 4:40 pm</span>
   <span class="chip"><span class="dot" id="mktDot"></span><span id="mktStatus">US market —</span></span>
   <span class="chip"><span class="dot on"></span>Crypto 24/7</span>
   <span class="chip num" id="clock">—</span>
@@ -162,7 +175,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
     <div>
       <div class="sec-head"><h2>Headlines</h2><span class="muted" id="newsUpdated">—</span></div>
       <div class="tabs" id="newsTabs"></div>
-      <div class="tall" id="newsW"></div>
+      <div class="tall" id="newsW" style="overflow:auto"></div>
     </div>
     <div>
       <div class="sec-head"><h2>US economic calendar</h2><span class="muted">CPI, FOMC, jobs, PMI</span></div>
@@ -220,6 +233,13 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
   Data: Bitget public market stream (live prices, candles, trades), TradingView widgets (charts, gauges, quotes, news, calendar), mempool.space (Bitcoin on-chain), Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
 </div></footer>
 
+<button type="button" class="chatfab" id="chatOpen">Ask AI</button>
+<div class="sheet" id="sheet" hidden role="dialog" aria-label="Ask AI about the markets">
+  <header><h3 style="flex:1;margin:0">Ask about any setup or market</h3><button type="button" id="chatClear" class="small">Clear</button><button type="button" id="chatClose" class="small" aria-label="Close chat">✕</button></header>
+  <div class="msgs" id="msgs"></div>
+  <div class="chips" id="chips"><button type="button">Best setup right now?</button><button type="button">Explain the BTC day trade</button><button type="button">What's moving crypto today?</button><button type="button">Where do the timeframes agree?</button></div>
+  <form class="composer" id="composer"><textarea id="q" rows="1" placeholder="Ask about a coin, a stock, a setup…" aria-label="Your question"></textarea><button type="submit" id="send">Send</button></form>
+</div>
 <dialog id="settings">
   <h2>Keys &amp; watched wallets</h2>
   <p class="muted" style="font-size:14px">Keys stay in this browser only (localStorage) and go only to their own providers.</p>
@@ -227,6 +247,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
   <input id="kFinnhub" autocomplete="off" spellcheck="false">
   <label for="kEther">Etherscan API key (free at etherscan.io), for ETH wallets</label>
   <input id="kEther" autocomplete="off" spellcheck="false">
+  <label for="kAnth">Anthropic API key (console.anthropic.com), for the chatbot. Pay-as-you-go, roughly 1–3¢ per question</label>
+  <input id="kAnth" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
   <h3 style="margin-top:16px">Add a wallet</h3>
   <div class="row">
     <div><label for="wLabel">Label</label><input id="wLabel" placeholder="e.g. Fund cold wallet"></div>
@@ -325,28 +347,47 @@ tv($('quotesW'), 'market-quotes', {...T, width:'100%', height:'100%', showSymbol
 tv($('heatW'), 'stock-heatmap', {colorTheme:'dark', isTransparent:true, locale:'en', dataSource:'NASDAQ100', grouping:'sector', blockSize:'market_cap_basic', blockColor:'change', hasTopBar:false, isDataSetEnabled:false, isZoomEnabled:true, hasSymbolTooltip:true, isMonoSize:false, width:'100%', height:'100%', exchanges:[]});
 tv($('calW'), 'events', {...T, width:'100%', height:'100%', importanceFilter:'0,1', countryFilter:'us'});
 
-const NEWS = [
-  ['all','Everything', {feedMode:'all_symbols'}],
-  ['stock','US stocks', {feedMode:'market', market:'stock'}],
-  ['crypto','Crypto', {feedMode:'market', market:'crypto'}],
-  ['nvda','Semis (NVDA)', {feedMode:'symbol', symbol:'NASDAQ:NVDA'}],
-  ['soxx','SOXX', {feedMode:'symbol', symbol:'NASDAQ:SOXX'}]
-];
-let newsKey = store.get('md.news', 'all');
-let newsHover = false;
-$('newsW').addEventListener('pointerenter', () => newsHover = true);
-$('newsW').addEventListener('pointerleave', () => newsHover = false);
-function drawNews(){
-  const n = NEWS.find(x => x[0] === newsKey) || NEWS[0];
-  tv($('newsW'), 'timeline', {...T, ...n[2], displayMode:'regular', width:'100%', height:'100%'});
-  $('newsTabs').innerHTML = NEWS.map(x => `<button type="button" data-k="${x[0]}" aria-pressed="${x[0]===newsKey}">${x[1]}</button>`).join('');
-  $('newsUpdated').textContent = 'Reloaded ' + tlocal(Date.now());
+/* ---------- live news (no TradingView) ---------- */
+const NEWS_SRC = {
+  crypto:[{name:'Cointelegraph', kind:'rss2json', url:'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://cointelegraph.com/rss')}],
+  markets:[{name:'CNBC', kind:'rss', url:'https://www.cnbc.com/id/100003114/device/rss/rss.html'}, {name:'MarketWatch', kind:'rss', url:'https://feeds.content.dowjones.io/public/rss/mw_topstories'}],
+  bitget:[{name:'Bitget', kind:'bitget', url:'https://api.bitget.com/api/v2/public/annoucements?language=en_US'}]
+};
+const NEWS_TABS = [['all','All'],['crypto','Crypto'],['markets','Stocks & markets'],['bitget','Bitget announcements']];
+let newsKey = store.get('md.news2', 'all'), newsItems = [], newsErr = [], newsAt = 0;
+async function fetchSource(src){
+  if (src.kind === 'rss2json') {
+    const j = await getJSON(src.url); if (j.status !== 'ok') throw new Error(j.message || 'feed error');
+    return j.items.map(x => ({title:x.title, link:x.link, ts:Date.parse(String(x.pubDate).replace(' ', 'T') + 'Z'), src:src.name}));
+  }
+  if (src.kind === 'bitget') {
+    const j = await getJSON(src.url); if (j.code !== '00000') throw new Error(j.msg || 'error');
+    return (j.data || []).map(x => ({title:x.annTitle, link:x.annUrl, ts:+x.cTime || +x.annTime || Date.now(), src:'Bitget'}));
+  }
+  const r = await fetch(src.url, {cache:'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const doc = new DOMParser().parseFromString(await r.text(), 'text/xml');
+  return [...doc.querySelectorAll('item')].map(it => ({title:it.querySelector('title')?.textContent, link:it.querySelector('link')?.textContent, ts:Date.parse(it.querySelector('pubDate')?.textContent || ''), src:src.name}));
 }
-$('newsTabs').addEventListener('click', e => {
-  const b = e.target.closest('button'); if(!b) return;
-  newsKey = b.dataset.k; store.set('md.news', newsKey); drawNews();
-});
-drawNews();
+async function loadNews(){
+  const out = [], errs = [];
+  await Promise.all(Object.entries(NEWS_SRC).map(async ([cat, list]) => {
+    for (const src of list) { try { (await fetchSource(src)).forEach(x => { if (x.title) out.push({...x, cat}); }); } catch (e) { errs.push(src.name); } }
+  }));
+  if (out.length) { newsItems = out.sort((a, b) => (b.ts || 0) - (a.ts || 0)); newsAt = Date.now(); }
+  newsErr = errs; renderNews();
+}
+const agoTxt = ts => { if (!isFinite(ts)) return ''; const m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+function renderNews(){
+  $('newsTabs').innerHTML = NEWS_TABS.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === newsKey}">${l}</button>`).join('');
+  const list = newsItems.filter(x => newsKey === 'all' || x.cat === newsKey).slice(0, 40);
+  $('newsW').innerHTML = list.length ? '<ul class="newslist">' + list.map(x => {
+    const ok = /^https:\/\//.test(String(x.link || ''));
+    return `<li>${ok ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}<div class="muted" style="font-size:12px">${esc(x.src)} · ${agoTxt(x.ts)}</div></li>`;
+  }).join('') + '</ul>' : `<p class="empty" style="padding:12px">${newsAt ? 'No headlines in this tab right now.' : 'Loading headlines…'}</p>`;
+  $('newsUpdated').textContent = newsAt ? `Updated ${agoTxt(newsAt)} · every 2 min${newsErr.length ? ' · unavailable: ' + newsErr.join(', ') : ''}` : newsErr.length ? `Couldn't reach ${newsErr.join(', ')}. Retrying every 2 min.` : '—';
+}
+$('newsTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; newsKey = b.dataset.k; store.set('md.news2', newsKey); renderNews(); });
+renderNews(); loadNews(); setInterval(() => { if (!document.hidden) loadNews(); }, 120e3); setInterval(renderNews, 30e3);
 
 /* ---------- market session (NYSE) ---------- */
 const HOLIDAYS = new Set(['2026-11-26','2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24']);
@@ -528,6 +569,7 @@ setInterval(loadHistory, 30 * 60e3); // periodic resync
 
 function onMessage(ev){
   lastMsg = Date.now();
+  if (!ev.rest && typeof ev.data === 'string' && ev.data.indexOf('"ticker"') > 0) wsTickAt = Date.now();
   if (ev.data === 'pong') return;
   let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
   if (m.event === 'error') { bgStatus('wait', 'Bitget: ' + String(m.msg || m.code || 'error')); return; }
@@ -578,6 +620,26 @@ function connect(){
   };
   ws.onerror = () => {};
 }
+
+// If the live stream can't be reached (some networks and regions block it), poll Bitget's REST prices instead.
+let wsTickAt = 0, restMode = false, restN = 0, restErr = '';
+async function pollTickers(){
+  for (const [inst] of STRIP) {
+    try {
+      const j = await getJSON(`https://api.bitget.com/api/v2/spot/market/tickers?symbol=${inst}`);
+      const d = j.data && j.data[0]; if (!d) continue;
+      onMessage({data:JSON.stringify({action:'snapshot', arg:{instType:'SPOT', channel:'ticker', instId:inst}, data:[{...d, open24h:d.open24h || d.open}]}), rest:true});
+      restErr = '';
+    } catch (e) { restErr = e.message || 'failed'; }
+  }
+}
+setInterval(() => {
+  if (document.hidden) return;
+  restMode = !wsTickAt || Date.now() - wsTickAt > 8000;
+  if (!restMode) return;
+  pollTickers();
+  if (++restN % 15 === 0) { const co = COINS.find(c => c.inst === BGC.coin); backfill(co, TFS.find(t => t.k === curTf)); }
+}, 2000);
 
 /* ---------- rendering ---------- */
 function paintPrice(co){
@@ -698,7 +760,9 @@ setInterval(() => {
   if (document.hidden) return;
   if (lastMsg) {
     const s = (Date.now() - lastMsg) / 1000;
-    if (connected) bgStatus(s < 15 ? 'live' : 'wait', s < 15 ? `Live · Bitget stream · last tick ${s < 1 ? 'now' : Math.round(s) + 's ago'}` : `Bitget quiet for ${Math.round(s)}s…`);
+    if (restMode && !restErr && s < 10) bgStatus('wait', 'Live stream blocked on this network · using Bitget prices every 2s');
+    else if (restMode && restErr) bgStatus('down', `Can't reach Bitget from this network or region (${restErr}). Try another network or turn a VPN on/off.`);
+    else if (connected) bgStatus(s < 15 ? 'live' : 'wait', s < 15 ? `Live · Bitget stream · last tick ${s < 1 ? 'now' : Math.round(s) + 's ago'}` : `Bitget quiet for ${Math.round(s)}s…`);
     if (s > 60 && ws && ws.readyState === 1) { ws.close(); lastMsg = Date.now(); }
   }
   if (C.BTCUSDT.tick) dirty = true;
@@ -823,7 +887,7 @@ let wallets = store.get('md.wallets', [
   {label:'Binance cold wallet #1 (largest BTC address)', addr:'34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo', chain:'BTC'},
   {label:'Binance cold wallet #2', addr:'3M219KR5vEneNb47ewrPfWyb5jQ2DjxRP6', chain:'BTC'}
 ]);
-let keys = store.get('md.keys', {finnhub:'', ether:''});
+let keys = store.get('md.keys', {finnhub:'', ether:'', anthropic:''});
 const walletState = {};
 const chainOf = a => /^0x[0-9a-fA-F]{40}$/.test(a) ? 'ETH' : /^(bc1[0-9a-z]{20,90}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/.test(a) ? 'BTC' : null;
 async function walletBTC(w){
@@ -907,7 +971,7 @@ const dlg = $('settings');
 function renderWalletList(){
   $('walletList').innerHTML = wallets.map((w, i) => `<div class="row" style="align-items:center;border-top:1px solid var(--line);padding:8px 0"><div style="flex:3 1 200px">${esc(w.label)} <span class="muted" style="font-size:12px">${w.chain} ${esc(w.addr.slice(0, 10))}…</span></div><button type="button" data-rm="${i}" style="flex:0 0 auto">Remove</button></div>`).join('');
 }
-$('openSettings').addEventListener('click', () => { $('kFinnhub').value = keys.finnhub || ''; $('kEther').value = keys.ether || ''; $('wMsg').textContent = ''; renderWalletList(); dlg.showModal(); });
+$('openSettings').addEventListener('click', () => { $('kFinnhub').value = keys.finnhub || ''; $('kEther').value = keys.ether || ''; $('kAnth').value = keys.anthropic || ''; $('wMsg').textContent = ''; renderWalletList(); dlg.showModal(); });
 $('closeSettings').addEventListener('click', () => dlg.close());
 $('walletList').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if(!b) return; wallets.splice(+b.dataset.rm, 1); store.set('md.wallets', wallets); renderWalletList(); });
 $('addWallet').addEventListener('click', () => {
@@ -919,9 +983,82 @@ $('addWallet').addEventListener('click', () => {
   $('wAddr').value = ''; $('wLabel').value = ''; $('wMsg').textContent = `Added ${ch} wallet.`; renderWalletList();
 });
 $('saveSettings').addEventListener('click', () => {
-  keys = {finnhub:$('kFinnhub').value.trim(), ether:$('kEther').value.trim()}; store.set('md.keys', keys);
+  keys = {finnhub:$('kFinnhub').value.trim(), ether:$('kEther').value.trim(), anthropic:$('kAnth').value.trim()}; store.set('md.keys', keys);
   dlg.close(); refresh(true);
 });
+
+
+/* ---------- chatbot (your own Anthropic API key, kept only in this browser) ---------- */
+const TRADING_DESK = 'https://claude.ai/artifact/2qdiqWzpZ7F5Ug3ggpWir3';
+const turns = []; let chatCtl = null;
+function snapshot(){
+  const r6 = v => v == null || !isFinite(v) ? null : +(+v).toPrecision(6);
+  const out = {time:new Date().toISOString(), prices:{}, setups:{}, headlines:newsItems.slice(0, 12).map(x => `${x.src} (${agoTxt(x.ts)}): ${x.title}`), whaleFlowLastHour:$('flowSummary').textContent};
+  for (const [inst, sym] of STRIP) { const t = stripTicks[inst]; if (t) out.prices[sym] = {last:t.last, change24hPct:t.open ? +((t.last / t.open - 1) * 100).toFixed(2) : null}; }
+  for (const co of COINS) { out.setups[co.id] = {}; for (const tf of TFS) { const su = C[co.inst].setups[tf.k]; out.setups[co.id][tf.k + ' (' + tf.ch.replace('candle', '') + ' candles)'] = su && {side:su.side, entryType:su.kind, entry:r6(su.entry), stop:r6(su.stop), target1:r6(su.t1), target2:r6(su.t2), rr:su.rr == null ? null : +su.rr.toFixed(2), score:su.score, confidence:su.conf, notes:su.warn.concat(su.why), breakUp:r6(su.trigLong), breakDown:r6(su.trigShort)}; } }
+  return JSON.stringify(out);
+}
+function renderRich(box, text){
+  box.replaceChildren();
+  for (const line of String(text).split('\n')) {
+    const d = document.createElement('div');
+    for (const p of line.split(/(\*\*[^*]+\*\*)/g)) { if (/^\*\*[^*]+\*\*$/.test(p)) { const b = document.createElement('b'); b.textContent = p.slice(2, -2); d.append(b); } else if (p) d.append(document.createTextNode(p.replace(/^#+\s*/, ''))); }
+    box.append(d);
+  }
+}
+function addMsg(who, text){ const m = document.createElement('div'); m.className = 'msg ' + who; const b = document.createElement('div'); m.append(b); renderRich(b, text); $('msgs').append(m); $('msgs').scrollTop = $('msgs').scrollHeight; return b; }
+function chatIntro(){
+  $('msgs').replaceChildren();
+  if (keys.anthropic) addMsg('ai', 'I can see your live Bitget prices, every setup on every timeframe, and the latest headlines, and I can search the web for fresh news. Ask me anything.');
+  else { const b = addMsg('ai', 'To chat on this site, add an Anthropic API key under **Keys & wallets** (get one at console.anthropic.com; pay-as-you-go, about 1–3¢ per question). It stays on this device only.\nNo key? Use the free chat in your Trading Desk page inside Claude:'); const a = document.createElement('a'); a.href = TRADING_DESK; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open Trading Desk chat'; b.append(a); }
+}
+async function streamClaude(body, bubble){
+  const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', signal:chatCtl.signal, headers:{'content-type':'application/json', 'x-api-key':keys.anthropic, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({...body, stream:true})});
+  if (!r.ok) { let m = 'HTTP ' + r.status; try { const j = await r.json(); m = (j.error && j.error.message) || m; } catch (e) {} const err = new Error(m); err.status = r.status; throw err; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
+  for (;;) {
+    const {value, done} = await rd.read(); if (done) break;
+    buf += dec.decode(value, {stream:true});
+    let i; while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith('data:')) continue;
+      let ev; try { ev = JSON.parse(line.slice(5)); } catch (e) { continue; }
+      if (ev.type === 'content_block_start' && ev.content_block && ev.content_block.type === 'server_tool_use') { renderRich(bubble, (text ? text + '\n' : '') + 'Searching the web…'); }
+      if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') { text += ev.delta.text; renderRich(bubble, text); $('msgs').scrollTop = $('msgs').scrollHeight; }
+      if (ev.type === 'error') throw new Error((ev.error && ev.error.message) || 'stream error');
+    }
+  }
+  return text;
+}
+async function ask(q){
+  q = q.trim(); if (!q) return;
+  if (!keys.anthropic) { chatIntro(); return; }
+  addMsg('me', q); turns.push({role:'user', content:q}); while (turns.length > 12) turns.shift(); if (turns[0].role !== 'user') turns.shift();
+  const bubble = addMsg('ai', 'Thinking…');
+  chatCtl = new AbortController(); $('send').textContent = 'Stop';
+  const system = `You are the trading assistant inside the user's "Market Desk" page. They trade on Bitget (crypto) and also follow US stocks (SOXL, SOXX, QQQ, SPY).
+Use the LIVE SNAPSHOT below (Bitget prices, rules-based setups for scalp 1m / day 15m / swing 4H / position 1D, latest headlines). Use web search for news or anything not in the snapshot, and say when information comes from a search.
+Style: they read on a phone. Lead with the answer, then at most 5 short "- " bullets. Plain text with optional **bold**; no tables or headings. Quote exact prices with $.
+When discussing a setup give side, entry, stop, targets, R:R and timeframe. The setups are mechanical rules, not predictions. You are not a financial advisor: lay out facts, risks and what would change the picture, and let the user decide; mention stops and position size when they talk about entering. Never invent numbers.
+LIVE SNAPSHOT (JSON): ${snapshot()}`;
+  const base = {model:'claude-sonnet-5-5', max_tokens:1200, system, messages:turns};
+  try {
+    let text;
+    try { text = await streamClaude({...base, tools:[{type:'web_search_20250305', name:'web_search', max_uses:3}]}, bubble); }
+    catch (e) { if (e.status === 400 && /tool|web_search/i.test(e.message)) text = await streamClaude(base, bubble); else throw e; }
+    turns.push({role:'assistant', content:text || '(no answer)'});
+  } catch (e) {
+    turns.pop();
+    if (e.name === 'AbortError') renderRich(bubble, 'Stopped.');
+    else renderRich(bubble, e.status === 401 ? 'That API key was rejected. Check it under Keys & wallets.' : e.status === 429 ? 'Rate limited. Wait a moment and try again.' : e.status === 400 && /credit/i.test(e.message) ? 'Your Anthropic account is out of credit. Add some at console.anthropic.com.' : 'Couldn\'t reach Claude: ' + e.message);
+  } finally { chatCtl = null; $('send').textContent = 'Send'; }
+}
+$('composer').addEventListener('submit', e => { e.preventDefault(); if (chatCtl) { chatCtl.abort(); return; } const v = $('q').value; $('q').value = ''; ask(v); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('composer').requestSubmit(); } });
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !chatCtl) ask(b.textContent); });
+$('chatOpen').addEventListener('click', () => { $('sheet').hidden = false; $('chatOpen').hidden = true; if (!$('msgs').children.length || !turns.length) chatIntro(); });
+$('chatClose').addEventListener('click', () => { $('sheet').hidden = true; $('chatOpen').hidden = false; });
+$('chatClear').addEventListener('click', () => { if (chatCtl) chatCtl.abort(); turns.length = 0; chatIntro(); });
 
 /* ---------- refresh loop ---------- */
 let left = 60, busy = false;
@@ -933,7 +1070,6 @@ async function refresh(force){
       loadWallets(),
       loadInsiders(force).catch(e => { $('insiderBox').innerHTML = `<p class="down">Finnhub error: ${esc(e.message)}</p>` + insiderLinks(); })
     ]);
-    if(!newsHover || force) drawNews();
   } finally { busy = false; }
 }
 $('refreshNow').addEventListener('click', () => refresh(true));

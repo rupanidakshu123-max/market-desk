@@ -1,8 +1,9 @@
 name: bitget-probe
 on:
-  push:
-    paths: ['probe/**', '.github/workflows/probe.yml']
   workflow_dispatch:
+  workflow_run:
+    workflows: ["pages-build-deployment"]
+    types: [completed]
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -10,11 +11,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - name: News sources (CORS check)
-        run: bash probe/news.sh
       - name: Real browser test of the live site
         run: |
+          sleep 20
           cd probe && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null 2>&1
           node e2e.mjs
-      - uses: actions/upload-artifact@v4
-        with: { name: shot, path: probe/shot.png }
