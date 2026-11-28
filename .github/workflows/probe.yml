@@ -1,0 +1,18 @@
+name: bitget-probe
+on:
+  push:
+    paths: ['probe/**', '.github/workflows/probe.yml']
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: REST candles + CORS headers
+        run: |
+          curl -s -D - -o body.json -H "Origin: https://rupanidakshu123-max.github.io" "https://api.bitget.com/api/v2/spot/market/candles?symbol=BTCUSDT&granularity=15min&limit=2" | grep -i -E "^HTTP|access-control" || true
+          head -c 400 body.json; echo
+      - name: Websocket stream
+        run: node probe/probe.mjs
