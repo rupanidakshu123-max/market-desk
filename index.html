@@ -112,7 +112,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 
 <div class="bar"><div class="wrap">
   <div class="brand">Market<b>Desk</b></div>
-  <span class="chip muted" title="If this isn't the newest version, close the page fully and reopen it">Version Nov 28 · 5:30 pm</span>
+  <span class="chip muted" title="If this isn't the newest version, close the page fully and reopen it">Version Nov 28 · 5:45 pm</span>
   <span class="chip"><span class="dot" id="mktDot"></span><span id="mktStatus">US market —</span></span>
   <span class="chip"><span class="dot on"></span>Crypto 24/7</span>
   <span class="chip num" id="clock">—</span>
@@ -502,10 +502,11 @@ function onTicker(sym, d, ts){
 }
 
 /* history: Bitget's stream sends no past candles, so load them from REST in a paced queue */
-const queue = []; let qBusy = false;
-function enqueue(sym, k, front){ const key = sym + '|' + k, i = queue.findIndex(j => j.key === key); if (i >= 0) { if (!front) return; queue.splice(i, 1); } (front ? queue.unshift : queue.push).call(queue, {sym, k, key}); runQueue(); }
+const queue = [];
+function enqueue(sym, k, front){ const key = sym + '|' + k, i = queue.findIndex(j => j.key === key); if (i >= 0) { if (!front) return; queue.splice(i, 1); } (front ? queue.unshift : queue.push).call(queue, {sym, k, key}); runQueue(); runQueue(); }
+let workers = 0;
 async function runQueue(){
-  if (qBusy) return; qBusy = true;
+  if (workers >= 2) return; workers++;
   while (queue.length) {
     const {sym, k} = queue.shift(), m = M[sym], tf = tfOf(k);
     if (m.bad) continue;
@@ -516,9 +517,9 @@ async function runQueue(){
       m.bars[k] = mergeBars(m.bars[k] || [], j.data.map(toBar)); m.filled[k] = 'done'; dirty = true;
       if (sym === sel && k === curTf) drawBG();
     } catch (e) { m.filled[k] = 'failed'; if (/symbol|not exist|40034/i.test(e.message)) m.bad = true; }
-    await new Promise(r => setTimeout(r, 70));
+    await new Promise(r => setTimeout(r, 60));
   }
-  qBusy = false; renderHistNote();
+  workers--; renderHistNote();
 }
 function loadHistory(onlyTf){
   const syms = Object.keys(M).sort((a, b) => (b === sel) - (a === sel));
@@ -584,7 +585,7 @@ async function pollTickers(){
   try {
     const j = await getJSON(MIX_TICKERS); if (j.code !== '00000') throw new Error(j.msg || 'error');
     for (const d of j.data) { const s = d.symbol || d.instId; if (M[s]) onTicker(s, d, +d.ts || Date.now()); }
-    restErr = '';
+    restErr = ''; lastMsg = Date.now();
   } catch (e) { restErr = e.message || 'failed'; }
 }
 let restN = 0;
