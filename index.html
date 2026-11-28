@@ -121,6 +121,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
   <p class="muted" id="tfNote" style="font-size:13px;margin:0 0 12px"></p>
   <div class="card" id="bgChartCard" style="margin-bottom:14px;padding:12px">
     <div class="coin-head" style="margin-bottom:6px"><h3 id="bgTitle">Bitget chart</h3><div class="tabs" id="bgCoinTabs" style="margin:0"></div></div>
+    <p class="warn" id="histNote" style="font-size:12px;margin:0 0 4px"></p>
     <div class="muted num" id="bgOhlc" style="font-size:12px;white-space:normal;min-height:18px"></div>
     <div class="bgbox"><canvas id="bgCanvas" role="img" aria-label="Bitget candlestick chart with EMA 20, EMA 50 and the setup's entry, stop and targets"></canvas></div>
     <p class="muted" style="font-size:12px;margin:6px 0 0"><span style="color:#7fd6ff">━</span> EMA 20 · <span class="warn">━</span> EMA 50 · dashed lines are the setup's entry, stop and targets. Candles and volume come straight from Bitget and update with every trade.</p>
@@ -484,14 +485,46 @@ function mergeBars(list, rows){
 }
 const toBar = r => ({t:+r[0], o:+r[1], h:+r[2], l:+r[3], c:+r[4], v:+r[5]});
 
+// Since Nov 2026 Bitget's candle channel sends no history on subscribe, only live updates,
+// so history always comes from the REST endpoint first, then the stream extends it.
+const hist = {ok:0, fail:0, err:''};
 async function backfill(co, tf){
-  const st = C[co.inst]; if (st.filled[tf.k]) return; st.filled[tf.k] = 'trying';
+  const st = C[co.inst];
   try {
     const j = await getJSON(`${BG_REST}?symbol=${co.inst}&granularity=${tf.rest}&limit=300`);
     if (j.code !== '00000' || !Array.isArray(j.data)) throw new Error(j.msg || 'bad answer');
-    st.bars[tf.k] = mergeBars(st.bars[tf.k] || [], j.data.map(toBar)); st.filled[tf.k] = 'done'; dirty = true;
-  } catch (e) { st.filled[tf.k] = 'failed'; }
+    st.bars[tf.k] = mergeBars(st.bars[tf.k] || [], j.data.map(toBar)); st.filled[tf.k] = 'done'; hist.ok++; dirty = true;
+    if (co.inst === BGC.coin && tf.k === curTf) drawBG();
+  } catch (e) { st.filled[tf.k] = 'failed'; hist.fail++; hist.err = e.message || String(e); }
 }
+async function loadHistory(){
+  hist.ok = 0; hist.fail = 0;
+  // the chart's coin and timeframe first, then everything else
+  const jobs = [];
+  for (const co of COINS) for (const tf of TFS) jobs.push([co, tf]);
+  jobs.sort((a, b) => ((b[0].inst === BGC.coin) + (b[1].k === curTf)) - ((a[0].inst === BGC.coin) + (a[1].k === curTf)));
+  for (const [co, tf] of jobs) { await backfill(co, tf); await new Promise(r => setTimeout(r, 120)); }
+  renderHistNote();
+}
+function renderHistNote(){
+  const el = $('histNote'); if (!el) return;
+  if (hist.fail && !hist.ok) el.textContent = `Couldn't load candle history from Bitget in this browser (${hist.err}). Candles are being built from live trades instead, so charts fill in over time.`;
+  else if (hist.fail) el.textContent = `Loaded ${hist.ok} of ${hist.ok + hist.fail} candle histories from Bitget. Retrying the rest in a few minutes.`;
+  else el.textContent = '';
+}
+// last resort: build candles from the live trade stream when history can't be fetched
+const STEPS = {scalp:6e4, day:9e5, swing:144e5, position:864e5};
+function addTradeToBars(co, price, size, ts){
+  const st = C[co.inst];
+  for (const tf of TFS) {
+    if (st.filled[tf.k] === 'done') continue;
+    const step = STEPS[tf.k], t = Math.floor(ts / step) * step, bars = st.bars[tf.k] || (st.bars[tf.k] = []), last = bars[bars.length-1];
+    if (last && last.t === t) { last.h = Math.max(last.h, price); last.l = Math.min(last.l, price); last.c = price; last.v += size; }
+    else if (!last || t > last.t) { bars.push({t, o:price, h:price, l:price, c:price, v:size}); if (bars.length > 1000) bars.shift(); }
+  }
+}
+setInterval(() => { if (COINS.some(co => TFS.some(tf => C[co.inst].filled[tf.k] !== 'done'))) loadHistory(); }, 3 * 60e3);
+setInterval(loadHistory, 30 * 60e3); // periodic resync
 
 function onMessage(ev){
   lastMsg = Date.now();
@@ -510,6 +543,7 @@ function onMessage(ev){
   } else if (ch === 'trade') {
     for (const t of m.data) {
       const price = +t.price, size = +t.size, val = price * size;
+      addTradeToBars(co, price, size, +t.ts);
       if (val >= co.min) { const key = co.id + (t.tradeId || t.ts + '_' + size); if (!prints.has(key)) prints.set(key, {coin:co.id, ts:+t.ts, side:t.side === 'sell' ? 'Sell' : 'Buy', size, val}); }
     }
   } else {
@@ -517,7 +551,6 @@ function onMessage(ev){
     const rows = m.data.map(toBar);
     st.bars[tf.k] = mergeBars(st.bars[tf.k] || [], rows);
     if (co.inst === BGC.coin && tf.k === curTf) drawBG();
-    if (m.action === 'snapshot' && st.bars[tf.k].length < 120) backfill(co, tf);
     dirty = true;
   }
 }
@@ -613,7 +646,7 @@ function renderCards(){
       side.textContent = 'Building'; side.className = 'pill p-neu';
       ['entry','stop','t1','t2'].forEach(r => slot(co.id, r).textContent = '—');
       const n = bars ? bars.length : 0;
-      slot(co.id, 'meta').textContent = st.filled[curTf] === 'failed' ? `Collecting ${tf.label} candles from the live stream (${n}/55 so far).` : `Loading ${tf.label} candles…`;
+      slot(co.id, 'meta').textContent = st.filled[curTf] === 'failed' ? `Building ${tf.label} candles from live trades (${n}/55 so far).` : `Loading ${tf.label} candle history from Bitget…`;
       slot(co.id, 'why').replaceChildren(); continue;
     }
     side.textContent = su.side === 'Wait' ? 'WAIT' : su.side.toUpperCase() + (su.kind !== 'Now' ? ' · ' + su.kind.toLowerCase() : '');
@@ -698,7 +731,7 @@ function paintBG(){
   const co = COINS.find(c => c.inst === BGC.coin), tf = TFS.find(t => t.k === curTf);
   $('bgTitle').textContent = `${co.id}/USDT · ${tf.ch.replace('candle', '')} candles · Bitget spot`;
   g.font = '11px Inter, system-ui, sans-serif';
-  if (all.length < 2) { g.fillStyle = MUT; g.fillText('Waiting for Bitget candles…', 12, 24); return; }
+  if (all.length < 2) { g.fillStyle = MUT; g.fillText(C[BGC.coin].filled[curTf] === 'failed' ? 'Building candles from live Bitget trades…' : 'Loading candle history from Bitget…', 12, 24); return; }
   const axisW = 70, timeH = 20, padT = 8, volH = Math.round((H - timeH) * 0.16);
   const plotW = W - axisW, priceH = H - timeH - volH - padT;
   const n = Math.max(30, Math.min(160, Math.floor(plotW / 7)));
@@ -758,6 +791,7 @@ new ResizeObserver(drawBG).observe($('bgCanvas').parentElement);
 
 setTf(curTf);
 connect();
+loadHistory();
 
 /* ---------- whale prints (Bitget trades, live) ---------- */
 function renderPrints(){
