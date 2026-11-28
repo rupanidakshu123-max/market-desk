@@ -1,0 +1,11 @@
+name: bitget-markets
+on:
+  push:
+    paths: ['probe/markets.sh', '.github/workflows/markets.yml']
+  workflow_dispatch:
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash probe/markets.sh
