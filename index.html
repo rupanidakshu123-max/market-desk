@@ -108,7 +108,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 
 <div class="bar"><div class="wrap">
   <div class="brand">Market<b>Desk</b></div>
-  <span class="chip muted" title="If this isn't the newest version, close the page fully and reopen it">Version Nov 28 · 4:40 pm</span>
+  <span class="chip muted" title="If this isn't the newest version, close the page fully and reopen it">Version Nov 28 · 4:55 pm</span>
   <span class="chip"><span class="dot" id="mktDot"></span><span id="mktStatus">US market —</span></span>
   <span class="chip"><span class="dot on"></span>Crypto 24/7</span>
   <span class="chip num" id="clock">—</span>
@@ -350,7 +350,7 @@ tv($('calW'), 'events', {...T, width:'100%', height:'100%', importanceFilter:'0,
 /* ---------- live news (no TradingView) ---------- */
 const NEWS_SRC = {
   crypto:[{name:'Cointelegraph', kind:'rss2json', url:'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://cointelegraph.com/rss')}],
-  markets:[{name:'CNBC', kind:'rss', url:'https://www.cnbc.com/id/100003114/device/rss/rss.html'}, {name:'MarketWatch', kind:'rss', url:'https://feeds.content.dowjones.io/public/rss/mw_topstories'}],
+  markets:[{name:'CNBC Markets', kind:'rss', url:'https://www.cnbc.com/id/20910258/device/rss/rss.html'}, {name:'CNBC', kind:'rss', url:'https://www.cnbc.com/id/100003114/device/rss/rss.html'}, {name:'MarketWatch', kind:'rss', url:'https://feeds.content.dowjones.io/public/rss/mw_marketpulse'}],
   bitget:[{name:'Bitget', kind:'bitget', url:'https://api.bitget.com/api/v2/public/annoucements?language=en_US'}]
 };
 const NEWS_TABS = [['all','All'],['crypto','Crypto'],['markets','Stocks & markets'],['bitget','Bitget announcements']];
@@ -373,7 +373,8 @@ async function loadNews(){
   await Promise.all(Object.entries(NEWS_SRC).map(async ([cat, list]) => {
     for (const src of list) { try { (await fetchSource(src)).forEach(x => { if (x.title) out.push({...x, cat}); }); } catch (e) { errs.push(src.name); } }
   }));
-  if (out.length) { newsItems = out.sort((a, b) => (b.ts || 0) - (a.ts || 0)); newsAt = Date.now(); }
+  const seen = new Set(), uniq = out.filter(x => { const k = String(x.title).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  if (uniq.length) { newsItems = uniq.sort((a, b) => (b.ts || 0) - (a.ts || 0)); newsAt = Date.now(); }
   newsErr = errs; renderNews();
 }
 const agoTxt = ts => { if (!isFinite(ts)) return ''; const m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
@@ -628,7 +629,7 @@ async function pollTickers(){
     try {
       const j = await getJSON(`https://api.bitget.com/api/v2/spot/market/tickers?symbol=${inst}`);
       const d = j.data && j.data[0]; if (!d) continue;
-      onMessage({data:JSON.stringify({action:'snapshot', arg:{instType:'SPOT', channel:'ticker', instId:inst}, data:[{...d, open24h:d.open24h || d.open}]}), rest:true});
+      onMessage({data:JSON.stringify({action:'snapshot', arg:{instType:'SPOT', channel:'ticker', instId:inst}, data:[{...d, open24h:d.open24h || (isFinite(+d.change24h) ? +d.lastPr / (1 + +d.change24h) : d.open)}]}), rest:true});
       restErr = '';
     } catch (e) { restErr = e.message || 'failed'; }
   }

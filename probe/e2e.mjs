@@ -13,7 +13,7 @@ async function run(label, blockWs){
     strip: document.getElementById('bgStrip')?.innerText.replace(/\n/g, ' ').slice(0, 120),
     matrix: document.getElementById('mxBody')?.innerText.replace(/\n/g, ' | ').slice(0, 200),
     newsUpdated: document.getElementById('newsUpdated')?.textContent,
-    news: [...document.querySelectorAll('#newsW li')].slice(0, 4).map(li => li.innerText.replace(/\n/g, ' — '))
+    news: [...document.querySelectorAll('#newsW li')].slice(0, 8).map(li => li.innerText.replace(/\n/g, ' — ').slice(0, 90)), sources: [...new Set([...document.querySelectorAll('#newsW li .muted')].map(d => d.textContent.split(' · ')[0]))]
   }))));
   await pg.waitForTimeout(9000); await snap('T+9s');
   await pg.waitForTimeout(8000); await snap('T+17s');
