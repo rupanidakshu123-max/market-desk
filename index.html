@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Desk — Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading desk at night — terse, numeric, no decoration.
+   IDEA: a broker's terminal screen: tape on top, verdicts first, then charts, flow and filings.
+   PICTURE: the live chart + per-asset verdict cards fill the first screen.
+   COLOUR and TYPE: near-black ground, white ink, mint for up/accent, coral for down. Space Grotesk + Inter.
+   LAYOUT: sticky status bar, tape, verdict grid, chart, gauges, news, whales/insiders, guide. */
+:root{--bg:#0b0d0c;--panel:#131615;--panel2:#181c1a;--line:#252a28;--ink:#eef2ef;--muted:#8d9691;--mint:#b8f5d0;--up:#5fd39a;--down:#ff7f7f;--warn:#f4d58d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1}
+h2{font-size:22px;margin-bottom:12px}
+h3{font-size:16px}
+a{color:var(--mint)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}.muted{color:var(--muted)}.warn{color:var(--warn)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(2.5vw,12px)}
+.band{padding:22px 0}
+.bar{position:sticky;top:0;z-index:20;background:rgba(11,13,12,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-block:10px}
+.brand{font:700 20px "Space Grotesk",sans-serif;letter-spacing:-.01em}
+.brand b{color:var(--mint)}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:var(--panel)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--up);box-shadow:0 0 0 3px rgba(95,211,154,.18)}
+.dot.pre{background:var(--warn)}
+.sp{flex:1}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 12px}
+input{font-size:16px}
+button{cursor:pointer}
+button:hover{border-color:#3a423e}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.tape{height:46px;border-bottom:1px solid var(--line)}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.coin-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price{font:700 clamp(26px,3.4vw,34px)/1 "Space Grotesk",sans-serif}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:600;font-size:13px;white-space:nowrap}
+.p-bull{background:rgba(95,211,154,.16);color:var(--up)}
+.p-bear{background:rgba(255,127,127,.15);color:var(--down)}
+.p-neu{background:rgba(141,150,145,.16);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td.r,th.r{text-align:right}
+.note{margin:10px 0 0;font-size:14px;color:#cfd6d2}
+.note li{margin-bottom:5px}
+.note ul{margin:0;padding-left:18px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{min-height:36px;padding:4px 12px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--mint);color:#08110c;border-color:var(--mint);font-weight:600}
+.chart{height:clamp(420px,62vh,640px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.gauge{height:420px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.tall{height:560px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.feed{max-height:420px;overflow:auto}
+.sec-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.sec-head h2{margin:0}
+.empty{color:var(--muted);font-size:14px;padding:10px 0}
+.guide h3{margin-bottom:6px;color:var(--mint)}
+.guide p{margin:0 0 6px;font-size:14px;color:#d5dbd7}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:560px;width:calc(100% - 24px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 160px}
+.scroll{overflow-x:auto}
+.flash{animation:fl 1.2s ease-out}
+@keyframes fl{from{background:rgba(184,245,208,.25)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.flash{animation:none}}
+.fig{position:relative;height:170px;margin:8px 0 4px}.fig svg{position:absolute;inset:0;width:100%;height:100%}.fig text{fill:var(--muted);font:11px Inter,sans-serif}
+.tip{position:absolute;pointer-events:none;background:#202523;border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;white-space:nowrap}
+.ticket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.ticket div{background:var(--panel2);border-radius:8px;padding:6px 8px}
+.ticket small{display:block;color:var(--muted);font-size:12px}.ticket b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.why{margin:8px 0 0;padding-left:18px;font-size:14px;color:#d3dad6}.why li{margin-bottom:4px}
+.mxb{min-height:36px;padding:4px 8px;font-size:13px;background:none;border-color:transparent;white-space:nowrap}.mxb:hover{border-color:var(--line)}
+[hidden]{display:none!important}
+@media(max-width:600px){.ticket{grid-template-columns:repeat(2,minmax(0,1fr))}}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:22px 0 40px}
+@media(max-width:600px){.gauge{height:380px}.hide-s{display:none}table{font-size:13px}}
+</style>
+</head>
+<body>
+
+<div class="bar"><div class="wrap">
+  <div class="brand">Market<b>Desk</b></div>
+  <span class="chip"><span class="dot" id="mktDot"></span><span id="mktStatus">US market —</span></span>
+  <span class="chip"><span class="dot on"></span>Crypto 24/7</span>
+  <span class="chip num" id="clock">—</span>
+  <span class="sp"></span>
+  <span class="chip num" title="Computed analysis refreshes every 60 s; charts and quotes stream live">Next refresh <b id="countdown">60</b>s</span>
+  <button id="refreshNow" type="button">Refresh now</button>
+  <button id="openSettings" type="button">Keys &amp; wallets</button>
+</div></div>
+
+<div class="tape" id="tape"></div>
+
+<main class="wrap">
+
+<section class="band" id="pulse">
+  <div class="sec-head"><h2>Live trade setups: Bitget</h2><span class="chip"><span class="dot" id="bgDot"></span><span id="bgStatus">Connecting to Bitget…</span></span></div>
+  <div class="tabs" id="tfTabs" role="group" aria-label="Timeframe">
+    <button type="button" data-tf="scalp" aria-pressed="false">Scalp · 1m</button>
+    <button type="button" data-tf="day" aria-pressed="true">Day · 15m</button>
+    <button type="button" data-tf="swing" aria-pressed="false">Swing · 4H</button>
+    <button type="button" data-tf="position" aria-pressed="false">Position · 1D</button>
+  </div>
+  <p class="muted" id="tfNote" style="font-size:13px;margin:0 0 12px"></p>
+  <div class="card scroll" style="margin-bottom:14px"><table><thead><tr><th>Coin</th><th>Scalp</th><th>Day</th><th>Swing</th><th>Position</th></tr></thead><tbody id="mxBody"></tbody></table></div>
+  <div class="grid g3" id="coinCards"></div>
+  <p class="muted" style="font-size:13px;margin:10px 0 0">Prices stream tick by tick from Bitget's public feed, and setups recalculate every second from real Bitget candles (EMA 20/50, RSI 14, MACD 12/26/9, Bollinger %B, ATR 14, swing levels). These are mechanical rules, not predictions.</p>
+</section>
+
+<section class="band" id="chartSec">
+  <div class="sec-head"><h2>Chart</h2>
+    <div class="row" style="flex:0 1 auto">
+      <select id="intervalSel" aria-label="Chart interval">
+        <option value="1">1 min</option><option value="5">5 min</option><option value="15" selected>15 min</option>
+        <option value="60">1 hour</option><option value="240">4 hour</option><option value="D">Daily</option>
+      </select>
+    </div>
+  </div>
+  <div class="tabs" id="chartTabs"></div>
+  <div class="chart" id="mainChart"></div>
+  <p class="muted" style="font-size:13px;margin:8px 0 0">RSI, MACD and an EMA are preloaded. Use the chart's Indicators menu to add VWAP, Bollinger Bands or volume profile. Stock quotes may be delayed by the data provider.</p>
+</section>
+
+<section class="band" id="stocks">
+  <div class="sec-head"><h2>Technical gauges — indices &amp; semis</h2><span class="muted">TradingView's moving-average and oscillator rating. Tap a timeframe on each.</span></div>
+  <div class="grid g4" id="gauges"></div>
+</section>
+
+<section class="band" id="quotes">
+  <div class="grid g2">
+    <div><h2>Watchlist</h2><div class="tall" id="quotesW"></div></div>
+    <div><h2>Nasdaq-100 heatmap</h2><div class="tall" id="heatW"></div></div>
+  </div>
+</section>
+
+<section class="band" id="news">
+  <div class="grid g2">
+    <div>
+      <div class="sec-head"><h2>Headlines</h2><span class="muted" id="newsUpdated">—</span></div>
+      <div class="tabs" id="newsTabs"></div>
+      <div class="tall" id="newsW"></div>
+    </div>
+    <div>
+      <div class="sec-head"><h2>US economic calendar</h2><span class="muted">CPI, FOMC, jobs, PMI</span></div>
+      <div class="tabs"><span class="muted" style="font-size:13px;padding:8px 0">Medium and high-impact events only</span></div>
+      <div class="tall" id="calW"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="whales">
+  <div class="sec-head"><h2>Whale &amp; insider tracker</h2><span class="muted" id="flowSummary">—</span></div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Big crypto prints (Bitget, live)</h3>
+      <p class="muted" style="font-size:13px;margin:4px 0 8px">Single spot trades of at least $100k (BTC, ETH) or $50k (SOL), the moment they print. Side shows the aggressor: who crossed the spread.</p>
+      <div class="feed scroll"><table><thead><tr><th>Time</th><th>Asset</th><th>Side</th><th class="r">Size</th><th class="r">Value</th></tr></thead><tbody id="printsBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Large BTC transfers on-chain</h3>
+      <p class="muted" style="font-size:13px;margin:4px 0 8px">Mempool transactions moving 10 BTC or more, sampled each minute from mempool.space. Totals include change outputs.</p>
+      <div class="feed scroll"><table><thead><tr><th>Seen</th><th>Tx</th><th class="r">BTC</th><th class="r">USD</th></tr></thead><tbody id="chainBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Watched wallets</h3>
+      <p class="muted" style="font-size:13px;margin:4px 0 8px">BTC addresses work with no key. ETH addresses need a free Etherscan key. A row flashes when its balance changes.</p>
+      <div class="feed scroll"><table><thead><tr><th>Wallet</th><th class="r">Balance</th><th class="r">Change*</th><th>Last activity</th></tr></thead><tbody id="walletBody"></tbody></table></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">*Change since you opened this page.</p>
+    </div>
+    <div class="card">
+      <h3>Semiconductor insider trades (SEC Form 4)</h3>
+      <div class="tabs" style="margin-top:8px"><button type="button" id="insBuys" aria-pressed="true">Open-market buys &amp; sells</button><button type="button" id="insAll" aria-pressed="false">All codes</button></div>
+      <div class="feed scroll" id="insiderBox"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band guide" id="guide">
+  <h2>Indicator playbook</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Trend: EMA 20 / 50 / 200</h3><p>Price above a rising 200 means the bigger trend is up, so favour longs. A 20 above 50 stack confirms it. Intraday traders often swap in 9/21.</p><p>Price far above the 20 EMA is stretched. Better entries usually come on pullbacks to the 20 or 50.</p></div>
+    <div class="card"><h3>Momentum: RSI 14</h3><p>Above 70 is overbought and below 30 is oversold. In strong uptrends, though, RSI holds a 40–80 range, so 40 is the dip zone. In downtrends it holds 20–60.</p><p>Divergence is the stronger signal: a new price high on a lower RSI high is an early warning.</p></div>
+    <div class="card"><h3>Momentum shift: MACD 12/26/9</h3><p>Watch the histogram's slope, not only the crossover. Rising bars mean momentum is building. Shrinking bars mean it's fading, often before price turns. Crossovers lag, so treat them as confirmation.</p></div>
+    <div class="card"><h3>Intraday fair value: VWAP</h3><p>VWAP is the volume-weighted average price for the session, and institutions benchmark fills against it. Holding above VWAP means buyers control the day. Reclaiming it after a flush is a classic long trigger. It resets daily, so it's meaningless on daily charts.</p></div>
+    <div class="card"><h3>Volatility: Bollinger 20/2 + ATR 14</h3><p>A Bollinger squeeze (narrow bands) usually comes before a big move. Riding the upper band is strength, not automatically a sell.</p><p>ATR sets stops and size: put the stop about 1.5× ATR away, then size so that distance equals your fixed dollar risk.</p></div>
+    <div class="card"><h3>Confirmation: relative volume</h3><p>A breakout on 1.5×+ average volume is more trustworthy. Breakouts on thin volume, including crypto weekends and holiday sessions, fail more often.</p></div>
+    <div class="card"><h3>SOXL vs SOXX</h3><p>SOXL aims for 3× the <em>daily</em> move of a semiconductor index that SOXX tracks without leverage. It resets every day, so in choppy markets it decays even if SOXX ends flat.</p><p>Read signals on SOXX, the cleaner chart, and execute in SOXL. Size SOXL at about a third of a normal position. Big semis earnings (NVDA, AVGO, MU, AMD, TSM) move the whole group.</p></div>
+    <div class="card"><h3>Crypto specifics</h3><p>Crypto trades 24/7, so weekend and overnight liquidity is thin and wicks run further. BTC often trades in step with the Nasdaq on macro days such as CPI and FOMC. Check the calendar before sizing up.</p></div>
+    <div class="card"><h3>Risk rules that keep you in the game</h3><p>Risk 0.5–1% of the account per trade. Know your stop before you enter. Avoid fresh leveraged positions minutes before CPI or FOMC. A gauge that says "Strong buy" is a condition, not a reason. Wait for your setup.</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  Data: Bitget public market stream (live prices, candles, trades), TradingView widgets (charts, gauges, quotes, news, calendar), mempool.space (Bitcoin on-chain), Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
+</div></footer>
+
+<dialog id="settings">
+  <h2>Keys &amp; watched wallets</h2>
+  <p class="muted" style="font-size:14px">Keys stay in this browser only (localStorage) and go only to their own providers.</p>
+  <label for="kFinnhub">Finnhub API key (free at finnhub.io), for stock insider trades</label>
+  <input id="kFinnhub" autocomplete="off" spellcheck="false">
+  <label for="kEther">Etherscan API key (free at etherscan.io), for ETH wallets</label>
+  <input id="kEther" autocomplete="off" spellcheck="false">
+  <h3 style="margin-top:16px">Add a wallet</h3>
+  <div class="row">
+    <div><label for="wLabel">Label</label><input id="wLabel" placeholder="e.g. Fund cold wallet"></div>
+    <div><label for="wAddr">BTC or ETH address</label><input id="wAddr" spellcheck="false" placeholder="bc1… / 1… / 3… / 0x…"></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button type="button" id="addWallet">Add wallet</button></div>
+  <p id="wMsg" class="muted" style="font-size:13px;min-height:1.2em"></p>
+  <div id="walletList"></div>
+  <div class="row" style="margin-top:14px"><button type="button" id="saveSettings" style="background:var(--mint);color:#08110c;border-color:var(--mint);font-weight:600">Save &amp; refresh</button><button type="button" id="closeSettings">Close</button></div>
+</dialog>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+async function getJSON(url){
+  const r = await fetch(url, {cache:'no-store'});
+  if(!r.ok) throw new Error(r.status + ' ' + url);
+  return r.json();
+}
+const usd = (v, d) => {
+  if(v == null || !isFinite(v)) return '—';
+  if(d == null) d = Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 1 ? 2 : 4;
+  return '$' + v.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+};
+const compact = v => '$' + Intl.NumberFormat('en-US', {notation:'compact', maximumFractionDigits:2}).format(v);
+const pct = (v, d=2) => (v >= 0 ? '+' : '') + v.toFixed(d) + '%';
+const tlocal = ms => new Date(ms).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+
+/* ---------- TradingView widgets ---------- */
+function tv(el, name, cfg){
+  el.innerHTML = '';
+  const box = document.createElement('div');
+  box.className = 'tradingview-widget-container';
+  box.style.cssText = 'height:100%;width:100%';
+  const inner = document.createElement('div');
+  inner.className = 'tradingview-widget-container__widget';
+  inner.style.cssText = 'height:100%;width:100%';
+  box.appendChild(inner);
+  const s = document.createElement('script');
+  s.type = 'text/javascript';
+  s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-' + name + '.js';
+  s.async = true;
+  s.textContent = JSON.stringify(cfg);
+  box.appendChild(s);
+  el.appendChild(box);
+}
+const T = {colorTheme:'dark', isTransparent:true, locale:'en'};
+
+tv($('tape'), 'ticker-tape', {...T, displayMode:'adaptive', showSymbolLogo:true, symbols:[
+  {proName:'FOREXCOM:SPXUSD', title:'S&P 500'}, {proName:'FOREXCOM:NSXUSD', title:'Nasdaq 100'},
+  {proName:'AMEX:SPY', title:'SPY'}, {proName:'NASDAQ:QQQ', title:'QQQ'},
+  {proName:'NASDAQ:SOXX', title:'SOXX'}, {proName:'AMEX:SOXL', title:'SOXL'},
+  {proName:'NASDAQ:NVDA', title:'NVDA'}, {proName:'BITGET:BTCUSDT', title:'BTC'},
+  {proName:'BITGET:ETHUSDT', title:'ETH'}, {proName:'BITGET:SOLUSDT', title:'SOL'},
+  {proName:'TVC:VIX', title:'VIX'}, {proName:'TVC:DXY', title:'DXY'}, {proName:'TVC:US10Y', title:'US 10Y'}
+]});
+
+const CHART_SYMS = [
+  ['AMEX:SOXL','SOXL'],['NASDAQ:SOXX','SOXX'],['NASDAQ:QQQ','QQQ'],['AMEX:SPY','SPY'],
+  ['NASDAQ:NVDA','NVDA'],['BITGET:BTCUSDT','BTC'],['BITGET:ETHUSDT','ETH'],['BITGET:SOLUSDT','SOL']
+];
+let chartSym = store.get('md.chartSym', 'AMEX:SOXL');
+let chartInt = store.get('md.chartInt', '15');
+$('intervalSel').value = chartInt;
+function drawChart(){
+  tv($('mainChart'), 'advanced-chart', {
+    autosize:true, symbol:chartSym, interval:chartInt, timezone:'America/New_York', theme:'dark', style:'1',
+    locale:'en', backgroundColor:'rgba(19,22,21,1)', gridColor:'rgba(255,255,255,0.05)',
+    allow_symbol_change:true, hide_side_toolbar:false, calendar:false,
+    studies:['STD;EMA','STD;RSI','STD;MACD'], support_host:'https://www.tradingview.com'
+  });
+  $('chartTabs').innerHTML = CHART_SYMS.map(([s,l]) =>
+    `<button type="button" data-sym="${s}" aria-pressed="${s===chartSym}">${l}</button>`).join('');
+}
+$('chartTabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  chartSym = b.dataset.sym; store.set('md.chartSym', chartSym); drawChart();
+});
+$('intervalSel').addEventListener('change', e => { chartInt = e.target.value; store.set('md.chartInt', chartInt); drawChart(); });
+drawChart();
+
+const GAUGES = [['AMEX:SPY','SPY · S&P 500'],['NASDAQ:QQQ','QQQ · Nasdaq 100'],['NASDAQ:SOXX','SOXX · Semis'],['AMEX:SOXL','SOXL · 3× Semis']];
+$('gauges').innerHTML = GAUGES.map((g,i) => `<div><h3 style="margin-bottom:8px">${g[1]}</h3><div class="gauge" id="gauge${i}"></div></div>`).join('');
+GAUGES.forEach((g,i) => tv($('gauge'+i), 'technical-analysis', {...T, interval:'1h', width:'100%', height:'100%', symbol:g[0], showIntervalTabs:true, displayMode:'single'}));
+
+tv($('quotesW'), 'market-quotes', {...T, width:'100%', height:'100%', showSymbolLogo:true, symbolsGroups:[
+  {name:'Indices & ETFs', symbols:[{name:'FOREXCOM:SPXUSD',displayName:'S&P 500'},{name:'FOREXCOM:NSXUSD',displayName:'Nasdaq 100'},{name:'AMEX:SPY',displayName:'SPY'},{name:'NASDAQ:QQQ',displayName:'QQQ'},{name:'NASDAQ:SOXX',displayName:'SOXX'},{name:'AMEX:SOXL',displayName:'SOXL'},{name:'AMEX:SOXS',displayName:'SOXS (3× inverse)'}]},
+  {name:'Semis', symbols:[{name:'NASDAQ:NVDA',displayName:'Nvidia'},{name:'NASDAQ:AVGO',displayName:'Broadcom'},{name:'NASDAQ:AMD',displayName:'AMD'},{name:'NYSE:TSM',displayName:'TSMC'},{name:'NASDAQ:MU',displayName:'Micron'},{name:'NASDAQ:ASML',displayName:'ASML'},{name:'NASDAQ:INTC',displayName:'Intel'},{name:'NASDAQ:QCOM',displayName:'Qualcomm'},{name:'NASDAQ:AMAT',displayName:'Applied Materials'},{name:'NASDAQ:MRVL',displayName:'Marvell'}]},
+  {name:'Crypto', symbols:[{name:'BITGET:BTCUSDT',displayName:'Bitcoin'},{name:'BITGET:ETHUSDT',displayName:'Ether'},{name:'BITGET:SOLUSDT',displayName:'Solana'},{name:'CRYPTOCAP:BTC.D',displayName:'BTC dominance'}]},
+  {name:'Macro', symbols:[{name:'TVC:VIX',displayName:'VIX'},{name:'TVC:DXY',displayName:'US Dollar'},{name:'TVC:US10Y',displayName:'US 10Y yield'},{name:'TVC:GOLD',displayName:'Gold'},{name:'TVC:USOIL',displayName:'WTI crude'}]}
+]});
+tv($('heatW'), 'stock-heatmap', {colorTheme:'dark', isTransparent:true, locale:'en', dataSource:'NASDAQ100', grouping:'sector', blockSize:'market_cap_basic', blockColor:'change', hasTopBar:false, isDataSetEnabled:false, isZoomEnabled:true, hasSymbolTooltip:true, isMonoSize:false, width:'100%', height:'100%', exchanges:[]});
+tv($('calW'), 'events', {...T, width:'100%', height:'100%', importanceFilter:'0,1', countryFilter:'us'});
+
+const NEWS = [
+  ['all','Everything', {feedMode:'all_symbols'}],
+  ['stock','US stocks', {feedMode:'market', market:'stock'}],
+  ['crypto','Crypto', {feedMode:'market', market:'crypto'}],
+  ['nvda','Semis (NVDA)', {feedMode:'symbol', symbol:'NASDAQ:NVDA'}],
+  ['soxx','SOXX', {feedMode:'symbol', symbol:'NASDAQ:SOXX'}]
+];
+let newsKey = store.get('md.news', 'all');
+let newsHover = false;
+$('newsW').addEventListener('pointerenter', () => newsHover = true);
+$('newsW').addEventListener('pointerleave', () => newsHover = false);
+function drawNews(){
+  const n = NEWS.find(x => x[0] === newsKey) || NEWS[0];
+  tv($('newsW'), 'timeline', {...T, ...n[2], displayMode:'regular', width:'100%', height:'100%'});
+  $('newsTabs').innerHTML = NEWS.map(x => `<button type="button" data-k="${x[0]}" aria-pressed="${x[0]===newsKey}">${x[1]}</button>`).join('');
+  $('newsUpdated').textContent = 'Reloaded ' + tlocal(Date.now());
+}
+$('newsTabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  newsKey = b.dataset.k; store.set('md.news', newsKey); drawNews();
+});
+drawNews();
+
+/* ---------- market session (NYSE) ---------- */
+const HOLIDAYS = new Set(['2026-11-26','2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24']);
+const EARLY = new Set(['2026-11-27','2026-12-24','2027-11-26']);
+function nyNow(){
+  const p = {};
+  new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', weekday:'short', hourCycle:'h23'})
+    .formatToParts(new Date()).forEach(x => p[x.type] = x.value);
+  return {date:`${p.year}-${p.month}-${p.day}`, wd:p.weekday, min:(+p.hour % 24) * 60 + (+p.minute), hm:`${p.hour}:${p.minute}`};
+}
+const isTradingDay = (date, wd) => !['Sat','Sun'].includes(wd) && !HOLIDAYS.has(date);
+function nextOpen(fromDate){
+  const d = new Date(fromDate + 'T12:00:00Z');
+  for(let i = 1; i < 10; i++){
+    d.setUTCDate(d.getUTCDate() + 1);
+    const ds = d.toISOString().slice(0,10);
+    const wd = d.toLocaleDateString('en-US', {weekday:'short', timeZone:'UTC'});
+    if(isTradingDay(ds, wd)) return wd + ' 9:30 ET';
+  }
+  return '—';
+}
+function session(){
+  const n = nyNow();
+  const close = EARLY.has(n.date) ? 13*60 : 16*60;
+  let s, cls = '';
+  if(!isTradingDay(n.date, n.wd)) s = `US market closed · opens ${nextOpen(n.date)}`;
+  else if(n.min < 240) s = 'Closed · pre-market from 4:00 ET';
+  else if(n.min < 570){ s = `Pre-market · opens in ${570 - n.min} min`; cls = 'pre'; }
+  else if(n.min < close){ const left = close - n.min; s = `US market open · closes in ${Math.floor(left/60)}h ${left%60}m${close < 960 ? ' (early close)' : ''}`; cls = 'on'; }
+  else if(n.min < 1200){ s = `After-hours · next open ${nextOpen(n.date)}`; cls = 'pre'; }
+  else s = `US market closed · opens ${nextOpen(n.date)}`;
+  $('mktStatus').textContent = s;
+  $('mktDot').className = 'dot ' + cls;
+  $('clock').textContent = `NY ${n.hm} · you ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
+}
+
+/* ---------- indicators & setup engine ---------- */
+const ema = (a, n) => { const o = new Array(a.length).fill(null); if (a.length < n) return o; const k = 2/(n+1); let e = 0; for (let i = 0; i < n; i++) e += a[i]; e /= n; o[n-1] = e; for (let i = n; i < a.length; i++) { e = a[i]*k + e*(1-k); o[i] = e; } return o; };
+const rsi = (c, n = 14) => { const o = new Array(c.length).fill(null); if (c.length <= n) return o; let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = c[i]-c[i-1]; if (d > 0) g += d; else l -= d; } g /= n; l /= n; o[n] = l === 0 ? 100 : 100 - 100/(1+g/l); for (let i = n+1; i < c.length; i++) { const d = c[i]-c[i-1]; g = (g*(n-1)+Math.max(d,0))/n; l = (l*(n-1)+Math.max(-d,0))/n; o[i] = l === 0 ? 100 : 100 - 100/(1+g/l); } return o; };
+const macdH = c => { const a = ema(c,12), b = ema(c,26); const line = c.map((_,i) => a[i]!=null && b[i]!=null ? a[i]-b[i] : null); const s = line.findIndex(v => v != null); if (s < 0) return line; const sp = ema(line.slice(s), 9); return line.map((v,i) => i < s || sp[i-s] == null ? null : v - sp[i-s]); };
+function analyze(bars){
+  if (!bars || bars.length < 55) return null;
+  const c = bars.map(b => b.c), h = bars.map(b => b.h), l = bars.map(b => b.l), v = bars.map(b => b.v);
+  const n = c.length - 1, last = c[n];
+  const e20 = ema(c,20)[n], e50 = ema(c,50)[n], e200 = ema(c,200)[n], r = rsi(c)[n];
+  const mh = macdH(c), hist = mh[n], histPrev = mh[n-1];
+  const w = c.slice(-20), mid = w.reduce((x,y)=>x+y,0)/20, sd = Math.sqrt(w.reduce((x,y)=>x+(y-mid)**2,0)/20);
+  const pctB = sd ? (last-(mid-2*sd))/(4*sd) : 0.5;
+  // ATR in percent of price, so an old high-priced stretch doesn't inflate it
+  const tr = []; for (let i = 1; i <= n; i++) tr.push(Math.max(h[i]-l[i], Math.abs(h[i]-c[i-1]), Math.abs(l[i]-c[i-1])) / c[i-1]);
+  let a = tr.slice(0,14).reduce((x,y)=>x+y,0)/14; for (let i = 14; i < tr.length; i++) a = (a*13+tr[i])/14;
+  const unit = a * last;
+  let sup = null, res = null;
+  for (let i = n-2; i >= Math.max(2, n-150); i--) {
+    if (h[i] > h[i-1] && h[i] > h[i-2] && h[i] >= h[i+1] && h[i] >= h[i+2] && h[i] > last && (res == null || h[i] < res)) res = h[i];
+    if (l[i] < l[i-1] && l[i] < l[i-2] && l[i] <= l[i+1] && l[i] <= l[i+2] && l[i] < last && (sup == null || l[i] > sup)) sup = l[i];
+  }
+  const avgV = v.slice(-21, -1).reduce((x,y)=>x+y,0)/20, relVol = avgV ? v[n-1]/avgV : null;
+  let s = 0;
+  s += last > e20 ? 1 : -1; s += e20 > e50 ? 1 : -1; s += hist > 0 ? 1 : -1; s += hist > histPrev ? 0.5 : -0.5; s += r > 55 ? 0.5 : r < 45 ? -0.5 : 0;
+  return {last, e20, e50, e200, rsi:r, hist, histPrev, pctB, unit, sup, res, relVol, score:s};
+}
+function setup(a, higher){
+  if (!a) return null;
+  const p = a.last, u = a.unit || p * 0.003, why = [], warn = [];
+  const trend = a.e20 > a.e50 ? 'up' : 'down';
+  why.push(`Price ${p > a.e20 ? 'above' : 'below'} the 20 EMA (${usd(a.e20)}); 20 EMA ${trend === 'up' ? 'above' : 'below'} the 50 (${usd(a.e50)}), so the trend is ${trend}.`);
+  why.push(`MACD ${a.hist > 0 ? 'positive' : 'negative'} and ${a.hist > a.histPrev ? 'rising' : 'falling'}; RSI ${a.rsi.toFixed(0)}${a.relVol ? `; last candle traded ${a.relVol.toFixed(1)}× its average volume` : ''}.`);
+  const side = a.score >= 1 ? 'Long' : a.score <= -1 ? 'Short' : 'Wait';
+  if (side === 'Wait') return {side, score:a.score, kind:'No trade', entry:null, stop:null, t1:null, t2:null, rr:null, conf:'—', trigLong:a.res, trigShort:a.sup,
+    why:why.concat([`Signals are mixed (score ${a.score.toFixed(1)}). Go long on a break above ${usd(a.res)}, short on a break below ${usd(a.sup)}.`]), warn};
+  let entry, stop, t1, t2, kind;
+  if (side === 'Long') {
+    const stretched = a.rsi > 70 || a.pctB > 1 || (p - a.e20) > 2*u;
+    entry = stretched ? Math.max(a.e20, p - 2*u) : p; kind = stretched ? 'Pullback limit' : 'Now';
+    const base = (a.sup != null && a.sup < entry && entry - a.sup <= 3*u) ? a.sup - 0.5*u : entry - 1.5*u;
+    stop = Math.min(base, entry - 0.75*u); const R = entry - stop;
+    t1 = (a.res != null && a.res > entry + 0.8*R) ? a.res : entry + 1.5*R; t2 = Math.max(entry + 3*R, t1 + R);
+    if (stretched) warn.push('Price is stretched, so wait for the pullback entry instead of chasing.');
+  } else {
+    const stretched = a.rsi < 30 || a.pctB < 0 || (a.e20 - p) > 2*u;
+    entry = stretched ? Math.min(a.e20, p + 2*u) : p; kind = stretched ? 'Bounce limit' : 'Now';
+    const base = (a.res != null && a.res > entry && a.res - entry <= 3*u) ? a.res + 0.5*u : entry + 1.5*u;
+    stop = Math.max(base, entry + 0.75*u); const R = stop - entry;
+    t1 = (a.sup != null && a.sup < entry - 0.8*R) ? a.sup : entry - 1.5*R; t2 = Math.min(entry - 3*R, t1 - R);
+    t1 = Math.max(t1, entry * 0.25); t2 = Math.max(t2, entry * 0.12); if (t2 >= t1) t2 = t1 * 0.9;
+    if (stretched) warn.push('Price is already oversold, so wait for a bounce into the entry before shorting.');
+  }
+  const rr = Math.abs(t1 - entry) / Math.abs(entry - stop);
+  const conf = Math.abs(a.score) >= 3 ? 'High' : Math.abs(a.score) >= 2 ? 'Medium' : 'Low';
+  if (rr < 1.45) warn.push(`R:R to target 1 is only ${rr.toFixed(1)}, below the 1.5 minimum.`);
+  if (higher && higher.side !== 'Wait' && higher.side !== side) warn.push(`This is against the ${higher.label} ${higher.side.toLowerCase()} setup, so trade it smaller or skip it.`);
+  if (higher && higher.side === side) why.push(`It lines up with the ${higher.label} setup, which is also ${side.toLowerCase()}.`);
+  return {side, score:a.score, entry, stop, t1, t2, rr, conf, kind, why, warn};
+}
+
+/* ---------- Bitget live stream ---------- */
+const BG_WS = 'wss://ws.bitget.com/v2/ws/public';
+const BG_REST = 'https://api.bitget.com/api/v2/spot/market/candles';
+const TFS = [
+  {k:'scalp', ch:'candle1m', rest:'1min', label:'scalp', note:'Scalps on 1-minute candles: held for minutes up to an hour.'},
+  {k:'day', ch:'candle15m', rest:'15min', label:'day', note:'Day trades on 15-minute candles: held for hours, usually closed the same day.'},
+  {k:'swing', ch:'candle4H', rest:'4h', label:'swing', note:'Swing trades on 4-hour candles: held for days to a couple of weeks.'},
+  {k:'position', ch:'candle1D', rest:'1day', label:'position', note:'Position trades on daily candles: held for weeks to months.'}
+];
+const COINS = [
+  {id:'BTC', inst:'BTCUSDT', name:'Bitcoin', min:100000},
+  {id:'ETH', inst:'ETHUSDT', name:'Ether', min:100000},
+  {id:'SOL', inst:'SOLUSDT', name:'Solana', min:50000}
+];
+const lastPx = {};
+const prints = new Map();
+const C = {}; COINS.forEach(co => C[co.inst] = {tick:null, bars:{}, setups:{}, filled:{}});
+let curTf = store.get('md.tf', 'day');
+let ws = null, pingT = null, backoff = 1000, lastMsg = 0, dirty = true, connected = false;
+
+// cards
+$('coinCards').innerHTML = COINS.map(co => `
+  <article class="card" id="card-${co.id}">
+    <div class="coin-head"><h3>${co.name} <span class="muted">${co.id}</span></h3><span class="pill p-neu" data-r="side">Loading</span></div>
+    <div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:8px 0 2px"><span class="price num" data-r="px">—</span><span class="num" data-r="chg"></span><span class="muted num" style="font-size:12px" data-r="spread"></span></div>
+    <div class="fig" data-r="fig"><div class="empty">Waiting for candles…</div></div>
+    <div class="ticket"><div><small>Entry</small><b data-r="entry">—</b></div><div><small>Stop</small><b class="down" data-r="stop">—</b></div><div><small>Target 1</small><b class="up" data-r="t1">—</b></div><div><small>Target 2</small><b class="up" data-r="t2">—</b></div></div>
+    <p class="muted" style="font-size:13px;margin:8px 0 0" data-r="meta"></p>
+    <ul class="why" data-r="why"></ul>
+  </article>`).join('');
+const slot = (id, r) => $('card-' + id).querySelector(`[data-r="${r}"]`);
+const sideCls = s => s === 'Long' ? 'up' : s === 'Short' ? 'down' : 'warn';
+
+function bgStatus(state, text){ $('bgDot').className = 'dot ' + (state === 'live' ? 'on' : state === 'wait' ? 'pre' : ''); $('bgStatus').textContent = text; }
+
+function mergeBars(list, rows){
+  const map = new Map(list.map(b => [b.t, b]));
+  for (const b of rows) map.set(b.t, b);
+  return [...map.values()].sort((a, b) => a.t - b.t).slice(-1000);
+}
+const toBar = r => ({t:+r[0], o:+r[1], h:+r[2], l:+r[3], c:+r[4], v:+r[5]});
+
+async function backfill(co, tf){
+  const st = C[co.inst]; if (st.filled[tf.k]) return; st.filled[tf.k] = 'trying';
+  try {
+    const j = await getJSON(`${BG_REST}?symbol=${co.inst}&granularity=${tf.rest}&limit=300`);
+    if (j.code !== '00000' || !Array.isArray(j.data)) throw new Error(j.msg || 'bad answer');
+    st.bars[tf.k] = mergeBars(st.bars[tf.k] || [], j.data.map(toBar)); st.filled[tf.k] = 'done'; dirty = true;
+  } catch (e) { st.filled[tf.k] = 'failed'; }
+}
+
+function onMessage(ev){
+  lastMsg = Date.now();
+  if (ev.data === 'pong') return;
+  let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+  if (m.event === 'error') { bgStatus('wait', 'Bitget: ' + String(m.msg || m.code || 'error')); return; }
+  if (!m.arg || !Array.isArray(m.data)) return;
+  const co = COINS.find(c => c.inst === m.arg.instId); if (!co) return;
+  const st = C[co.inst], ch = m.arg.channel;
+  if (ch === 'ticker') {
+    const d = m.data[0]; if (!d) return;
+    st.tick = {last:+d.lastPr, open:+d.open24h, high:+d.high24h, low:+d.low24h, bid:+d.bidPr, ask:+d.askPr, chg:+d.change24h};
+    lastPx[co.id] = st.tick.last; paintPrice(co);
+  } else if (ch === 'trade') {
+    for (const t of m.data) {
+      const price = +t.price, size = +t.size, val = price * size;
+      if (val >= co.min) { const key = co.id + (t.tradeId || t.ts + '_' + size); if (!prints.has(key)) prints.set(key, {coin:co.id, ts:+t.ts, side:t.side === 'sell' ? 'Sell' : 'Buy', size, val}); }
+    }
+  } else {
+    const tf = TFS.find(x => x.ch === ch); if (!tf) return;
+    const rows = m.data.map(toBar);
+    st.bars[tf.k] = mergeBars(m.action === 'snapshot' ? (st.bars[tf.k] || []) : (st.bars[tf.k] || []), rows);
+    if (m.action === 'snapshot' && st.bars[tf.k].length < 120) backfill(co, tf);
+    dirty = true;
+  }
+}
+
+function connect(){
+  bgStatus('wait', 'Connecting to Bitget…');
+  try { ws = new WebSocket(BG_WS); } catch (e) { bgStatus('down', 'This browser blocked the Bitget connection.'); return; }
+  ws.onopen = () => {
+    connected = true; backoff = 1000;
+    const args = [];
+    for (const co of COINS) {
+      args.push({instType:'SPOT', channel:'ticker', instId:co.inst}, {instType:'SPOT', channel:'trade', instId:co.inst});
+      for (const tf of TFS) args.push({instType:'SPOT', channel:tf.ch, instId:co.inst});
+    }
+    ws.send(JSON.stringify({op:'subscribe', args}));
+    clearInterval(pingT); pingT = setInterval(() => { if (ws && ws.readyState === 1) ws.send('ping'); }, 25000);
+    bgStatus('live', 'Live · Bitget stream');
+  };
+  ws.onmessage = onMessage;
+  ws.onclose = () => {
+    connected = false; clearInterval(pingT);
+    bgStatus('down', `Bitget disconnected. Reconnecting in ${Math.round(backoff/1000)}s…`);
+    setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 30000);
+  };
+  ws.onerror = () => {};
+}
+
+/* ---------- rendering ---------- */
+function paintPrice(co){
+  const t = C[co.inst].tick; if (!t) return;
+  const px = slot(co.id, 'px'), txt = usd(t.last, co.id === 'BTC' ? 2 : null);
+  if (px.textContent !== txt) {
+    const up = parseFloat(px.dataset.v || 0) < t.last;
+    px.textContent = txt; px.dataset.v = t.last; px.style.color = up ? 'var(--up)' : 'var(--down)';
+    clearTimeout(px._t); px._t = setTimeout(() => { px.style.color = ''; }, 400);
+  }
+  const ch = t.open ? (t.last / t.open - 1) * 100 : t.chg * 100;
+  const c = slot(co.id, 'chg'); c.textContent = pct(ch) + ' 24h'; c.className = 'num ' + (ch >= 0 ? 'up' : 'down');
+  slot(co.id, 'spread').textContent = t.bid && t.ask ? `bid ${usd(t.bid)} · ask ${usd(t.ask)}` : '';
+}
+
+function drawFig(box, bars, su){
+  const W = box.clientWidth, H = box.clientHeight;
+  if (!W || !bars || bars.length < 2) { box.innerHTML = '<div class="empty">Waiting for candles…</div>'; return; }
+  const pts = bars.slice(-120).map(b => ({t:b.t, p:b.c}));
+  const lv = su && su.side !== 'Wait' ? [['Entry', su.entry, 'var(--ink)'], ['Stop', su.stop, 'var(--down)'], ['T1', su.t1, 'var(--up)']] : su ? [['Break up', su.trigLong, 'var(--warn)'], ['Break down', su.trigShort, 'var(--warn)']] : [];
+  const vals = pts.map(p => p.p).concat(lv.map(x => x[1]).filter(v => v != null && isFinite(v)));
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.06 || hi * 0.01; lo -= pad; hi += pad;
+  const t0 = pts[0].t, t1 = pts[pts.length-1].t, m = 6;
+  const x = t => m + (t - t0) / (t1 - t0 || 1) * (W - 2*m), y = v => m + (hi - v) / (hi - lo) * (H - 2*m);
+  const marks = lv.filter(z => z[1] != null && isFinite(z[1])).map(([lab, v, col]) => ({lab, v, col, ly:y(v)})).sort((p, q) => p.ly - q.ly);
+  for (let i = 1; i < marks.length; i++) if (marks[i].ly - marks[i-1].ly < 13) marks[i].ly = marks[i-1].ly + 13;
+  const over = marks.length ? marks[marks.length-1].ly - (H - 4) : 0; if (over > 0) marks.forEach(k => k.ly -= over);
+  const up = pts[pts.length-1].p >= pts[0].p;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Recent price with setup levels">`;
+  for (const k of marks) s += `<line x1="${m}" x2="${W-m}" y1="${y(k.v).toFixed(1)}" y2="${y(k.v).toFixed(1)}" stroke="${k.col}" stroke-dasharray="4 4" opacity=".8"/>`;
+  s += `<path fill="none" stroke="${up ? 'var(--up)' : 'var(--down)'}" stroke-width="1.8" d="${pts.map((p,i) => (i?'L':'M') + x(p.t).toFixed(1) + ' ' + y(p.p).toFixed(1)).join('')}"/>`;
+  for (const k of marks) s += `<text x="${W-m-2}" y="${(k.ly+4).toFixed(1)}" text-anchor="end" style="fill:${k.col};paint-order:stroke;stroke:var(--panel);stroke-width:4px;font-weight:600">${k.lab} ${usd(k.v)}</text>`;
+  s += `<circle r="3.5" fill="var(--ink)" style="display:none"/></svg><div class="tip" hidden></div>`;
+  box.innerHTML = s;
+  const svg = box.querySelector('svg'), dot = svg.querySelector('circle'), tip = box.querySelector('.tip');
+  const fmt = new Intl.DateTimeFormat([], (t1 - t0) > 20*864e5 ? {month:'short', day:'numeric', year:'2-digit'} : {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+  svg.addEventListener('pointermove', ev => {
+    const rx = ev.clientX - svg.getBoundingClientRect().left, t = t0 + (rx - m) / (W - 2*m) * (t1 - t0);
+    let best = pts[0]; for (const p of pts) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
+    dot.style.display = ''; dot.setAttribute('cx', x(best.t)); dot.setAttribute('cy', y(best.p));
+    tip.hidden = false; tip.textContent = fmt.format(best.t) + ' · ' + usd(best.p);
+    const tw = tip.offsetWidth; tip.style.left = Math.min(Math.max(x(best.t) - tw/2, 0), W - tw) + 'px'; tip.style.top = Math.max(y(best.p) - 30, 0) + 'px';
+  });
+  svg.addEventListener('pointerleave', () => { dot.style.display = 'none'; tip.hidden = true; });
+}
+
+function computeSetups(){
+  for (const co of COINS) {
+    const st = C[co.inst];
+    for (let i = TFS.length - 1; i >= 0; i--) {
+      const tf = TFS[i], bars = st.bars[tf.k];
+      // let the live ticker move the forming candle's close
+      if (bars && bars.length && st.tick) { const b = bars[bars.length-1]; b.c = st.tick.last; b.h = Math.max(b.h, b.c); b.l = Math.min(b.l, b.c); }
+      const hi = i < TFS.length - 1 && st.setups[TFS[i+1].k] ? {...st.setups[TFS[i+1].k], label:TFS[i+1].label} : null;
+      st.setups[tf.k] = setup(analyze(bars), hi);
+    }
+  }
+}
+function renderCards(){
+  const tf = TFS.find(t => t.k === curTf);
+  for (const co of COINS) {
+    const st = C[co.inst], su = st.setups[curTf], bars = st.bars[curTf];
+    drawFig(slot(co.id, 'fig'), bars, su);
+    const side = slot(co.id, 'side');
+    if (!su) {
+      side.textContent = 'Building'; side.className = 'pill p-neu';
+      ['entry','stop','t1','t2'].forEach(r => slot(co.id, r).textContent = '—');
+      const n = bars ? bars.length : 0;
+      slot(co.id, 'meta').textContent = st.filled[curTf] === 'failed' ? `Collecting ${tf.label} candles from the live stream (${n}/55 so far).` : `Loading ${tf.label} candles…`;
+      slot(co.id, 'why').replaceChildren(); continue;
+    }
+    side.textContent = su.side === 'Wait' ? 'WAIT' : su.side.toUpperCase() + (su.kind !== 'Now' ? ' · ' + su.kind.toLowerCase() : '');
+    side.className = 'pill ' + (su.side === 'Long' ? 'p-bull' : su.side === 'Short' ? 'p-bear' : 'p-neu');
+    slot(co.id, 'entry').textContent = su.side === 'Wait' ? '—' : usd(su.entry);
+    slot(co.id, 'stop').textContent = su.side === 'Wait' ? '—' : usd(su.stop);
+    slot(co.id, 't1').textContent = su.side === 'Wait' ? '—' : usd(su.t1);
+    slot(co.id, 't2').textContent = su.side === 'Wait' ? '—' : usd(su.t2);
+    slot(co.id, 'meta').textContent = su.side === 'Wait' ? `Score ${su.score.toFixed(1)}: no edge. Wait for a trigger.` : `R:R ${su.rr.toFixed(1)} to target 1 · confidence ${su.conf} · score ${su.score.toFixed(1)}`;
+    const ul = slot(co.id, 'why'); ul.replaceChildren();
+    for (const w of su.warn) { const li = document.createElement('li'); li.className = 'warn'; li.textContent = w; ul.append(li); }
+    for (const w of su.why) { const li = document.createElement('li'); li.textContent = w; ul.append(li); }
+  }
+}
+function renderMatrix(){
+  const tb = $('mxBody'); tb.replaceChildren();
+  for (const co of COINS) {
+    const tr = document.createElement('tr'); const th = document.createElement('td'); th.textContent = co.id; tr.append(th);
+    for (const tf of TFS) {
+      const td = document.createElement('td'), su = C[co.inst].setups[tf.k];
+      if (!su) { td.className = 'muted'; td.textContent = '…'; }
+      else {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'mxb';
+        const sp = document.createElement('b'); sp.className = sideCls(su.side); sp.textContent = su.side;
+        b.append(sp, document.createTextNode(su.side === 'Wait' ? '' : ' · ' + su.rr.toFixed(1) + 'R'));
+        b.addEventListener('click', () => { setTf(tf.k); $('card-' + co.id).scrollIntoView({behavior:'smooth', block:'start'}); });
+        td.append(b);
+      }
+      tr.append(td);
+    }
+    tb.append(tr);
+  }
+}
+function setTf(k){
+  curTf = k; store.set('md.tf', k);
+  for (const b of $('tfTabs').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tf === k));
+  $('tfNote').textContent = TFS.find(t => t.k === k).note;
+  dirty = true; tickRender();
+}
+$('tfTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTf(b.dataset.tf); });
+
+let lastW = 0;
+function tickRender(){
+  const w = document.body.clientWidth; if (w !== lastW) { lastW = w; dirty = true; }
+  if (!dirty) return; dirty = false;
+  computeSetups(); renderCards(); renderMatrix(); renderPrints();
+}
+setInterval(() => {
+  if (document.hidden) return;
+  if (lastMsg) {
+    const s = (Date.now() - lastMsg) / 1000;
+    if (connected) bgStatus(s < 15 ? 'live' : 'wait', s < 15 ? `Live · Bitget stream · last tick ${s < 1 ? 'now' : Math.round(s) + 's ago'}` : `Bitget quiet for ${Math.round(s)}s…`);
+    if (s > 60 && ws && ws.readyState === 1) { ws.close(); lastMsg = Date.now(); }
+  }
+  if (C.BTCUSDT.tick) dirty = true;
+  tickRender();
+}, 1000);
+setTf(curTf);
+connect();
+
+/* ---------- whale prints (Bitget trades, live) ---------- */
+function renderPrints(){
+  const cut = Date.now() - 6 * 3600e3;
+  for (const [k, p] of prints) if (p.ts < cut) prints.delete(k);
+  const list = [...prints.values()].sort((a, b) => b.ts - a.ts);
+  $('printsBody').innerHTML = list.length ? list.slice(0, 60).map(p =>
+    `<tr><td class="num">${new Date(p.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'})}</td><td>${p.coin}</td><td class="${p.side === 'Buy' ? 'up' : 'down'}">${p.side}</td><td class="r num">${p.size.toLocaleString('en-US', {maximumFractionDigits:3})}</td><td class="r num">${compact(p.val)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">Watching the Bitget tape. Big prints appear here the moment they trade.</td></tr>';
+  const hr = Date.now() - 3600e3, f = {Buy:0, Sell:0};
+  list.filter(p => p.ts >= hr).forEach(p => f[p.side] += p.val);
+  const net = f.Buy - f.Sell;
+  $('flowSummary').innerHTML = `Whale flow, last hour: <span class="up">buys ${compact(f.Buy)}</span> · <span class="down">sells ${compact(f.Sell)}</span> · net <b class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : '−'}${compact(Math.abs(net))}</b>`;
+}
+
+/* ---------- BTC on-chain ---------- */
+const chain = new Map();
+async function loadChain(){
+  const txs = await getJSON('https://mempool.space/api/mempool/recent');
+  for(const t of txs) if(t.value >= 10e8 && !chain.has(t.txid)) chain.set(t.txid, {ts:Date.now(), btc:t.value / 1e8});
+  const list = [...chain.entries()].sort((a, b) => b[1].ts - a[1].ts).slice(0, 40);
+  $('chainBody').innerHTML = list.length ? list.map(([id, x]) =>
+    `<tr><td class="num">${tlocal(x.ts)}</td><td><a href="https://mempool.space/tx/${esc(id)}" target="_blank" rel="noopener">${esc(id.slice(0, 10))}…</a></td><td class="r num">${x.btc.toLocaleString('en-US', {maximumFractionDigits:2})}</td><td class="r num">${lastPx.BTC ? compact(x.btc * lastPx.BTC) : '—'}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty">Watching the mempool. Large transfers appear here as they are sampled.</td></tr>';
+}
+
+/* ---------- watched wallets ---------- */
+let wallets = store.get('md.wallets', [
+  {label:'Binance cold wallet #1 (largest BTC address)', addr:'34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo', chain:'BTC'},
+  {label:'Binance cold wallet #2', addr:'3M219KR5vEneNb47ewrPfWyb5jQ2DjxRP6', chain:'BTC'}
+]);
+let keys = store.get('md.keys', {finnhub:'', ether:''});
+const walletState = {};
+const chainOf = a => /^0x[0-9a-fA-F]{40}$/.test(a) ? 'ETH' : /^(bc1[0-9a-z]{20,90}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/.test(a) ? 'BTC' : null;
+async function walletBTC(w){
+  const [info, txs] = await Promise.all([getJSON(`https://mempool.space/api/address/${w.addr}`), getJSON(`https://mempool.space/api/address/${w.addr}/txs`)]);
+  const s = info.chain_stats, m = info.mempool_stats;
+  const bal = (s.funded_txo_sum - s.spent_txo_sum + m.funded_txo_sum - m.spent_txo_sum) / 1e8;
+  let last = '—';
+  if(txs && txs[0]){
+    const t = txs[0];
+    const inn = t.vout.filter(o => o.scriptpubkey_address === w.addr).reduce((x, o) => x + o.value, 0);
+    const outt = t.vin.filter(i => i.prevout && i.prevout.scriptpubkey_address === w.addr).reduce((x, i) => x + i.prevout.value, 0);
+    const net = (inn - outt) / 1e8;
+    const when = t.status && t.status.block_time ? new Date(t.status.block_time * 1000).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}) : 'unconfirmed';
+    last = `<span class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : ''}${net.toLocaleString('en-US', {maximumFractionDigits:4})} BTC</span> · ${esc(when)}`;
+  }
+  return {bal, unit:'BTC', last, link:`https://mempool.space/address/${w.addr}`};
+}
+async function walletETH(w){
+  if(!keys.ether) return {err:'Add an Etherscan key'};
+  const base = `https://api.etherscan.io/v2/api?chainid=1&apikey=${encodeURIComponent(keys.ether)}&address=${w.addr}`;
+  const [b, t] = await Promise.all([getJSON(base + '&module=account&action=balance&tag=latest'), getJSON(base + '&module=account&action=txlist&page=1&offset=1&sort=desc')]);
+  if(b.status !== '1') return {err:String(b.result || b.message || 'Etherscan error')};
+  const bal = Number(BigInt(b.result) / 10n ** 12n) / 1e6;
+  let last = '—';
+  if(Array.isArray(t.result) && t.result[0]){
+    const x = t.result[0], v = Number(BigInt(x.value) / 10n ** 12n) / 1e6, outgoing = x.from.toLowerCase() === w.addr.toLowerCase();
+    last = `<span class="${outgoing ? 'down' : 'up'}">${outgoing ? '−' : '+'}${v.toLocaleString('en-US', {maximumFractionDigits:4})} ETH</span> · ${esc(new Date(+x.timeStamp * 1000).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}))}`;
+  }
+  return {bal, unit:'ETH', last, link:`https://etherscan.io/address/${w.addr}`};
+}
+async function loadWallets(){
+  if(!wallets.length){ $('walletBody').innerHTML = '<tr><td colspan="4" class="empty">No wallets yet. Add one under Keys &amp; wallets.</td></tr>'; return; }
+  const res = await Promise.all(wallets.map(w => (w.chain === 'BTC' ? walletBTC(w) : walletETH(w)).catch(e => ({err:e.message}))));
+  $('walletBody').innerHTML = wallets.map((w, i) => {
+    const r = res[i], st = walletState[w.addr] || (walletState[w.addr] = {});
+    if(r.err) return `<tr><td>${esc(w.label)}<div class="muted" style="font-size:12px">${esc(w.addr.slice(0, 10))}…</div></td><td colspan="3" class="muted">${esc(r.err)}</td></tr>`;
+    if(st.start == null) st.start = r.bal;
+    const changed = st.prev != null && st.prev !== r.bal; st.prev = r.bal;
+    const d = r.bal - st.start, px = lastPx[r.unit];
+    return `<tr class="${changed ? 'flash' : ''}"><td><a href="${r.link}" target="_blank" rel="noopener">${esc(w.label)}</a><div class="muted" style="font-size:12px">${w.chain} · ${esc(w.addr.slice(0, 8))}…${esc(w.addr.slice(-4))}</div></td>
+      <td class="r num">${r.bal.toLocaleString('en-US', {maximumFractionDigits:2})} ${r.unit}${px ? `<div class="muted" style="font-size:12px">${compact(r.bal * px)}</div>` : ''}</td>
+      <td class="r num ${d > 0 ? 'up' : d < 0 ? 'down' : 'muted'}">${d === 0 ? '0' : (d > 0 ? '+' : '') + d.toLocaleString('en-US', {maximumFractionDigits:4})}</td><td>${r.last}</td></tr>`;
+  }).join('');
+}
+
+/* ---------- stock insiders (Finnhub) ---------- */
+const INS_SYMS = ['NVDA','AVGO','AMD','MU','INTC','QCOM','AMAT','LRCX','KLAC','MRVL'];
+const CODES = {P:'Buy (open market)', S:'Sell (open market)', M:'Option exercise', A:'Grant/award', F:'Tax withholding', G:'Gift', D:'Disposition', C:'Conversion', X:'Option exercise'};
+let insiders = [], insAll = false, insAt = 0;
+function insiderLinks(){
+  return `<p class="muted" style="font-size:14px">Add a free Finnhub key under Keys &amp; wallets to see live Form 4 filings for ${INS_SYMS.join(', ')}. Until then, use these sources:</p>
+  <div class="tabs">${INS_SYMS.map(s => `<a class="chip" href="http://openinsider.com/search?q=${s}" target="_blank" rel="noopener">${s}</a>`).join('')}</div>
+  <p class="muted" style="font-size:13px">OpenInsider screeners: <a href="http://openinsider.com/latest-cluster-buys" target="_blank" rel="noopener">cluster buys</a> · <a href="http://openinsider.com/latest-insider-purchases-25k" target="_blank" rel="noopener">purchases over $25k</a> · <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=4" target="_blank" rel="noopener">SEC live Form 4 feed</a></p>`;
+}
+async function loadInsiders(force){
+  if(!keys.finnhub){ $('insiderBox').innerHTML = insiderLinks(); return; }
+  if(!force && Date.now() - insAt < 30 * 60e3){ renderInsiders(); return; }
+  const to = new Date(), from = new Date(Date.now() - 60 * 864e5);
+  const f = d => d.toISOString().slice(0, 10);
+  const all = await Promise.all(INS_SYMS.map(s =>
+    getJSON(`https://finnhub.io/api/v1/stock/insider-transactions?symbol=${s}&from=${f(from)}&to=${f(to)}&token=${encodeURIComponent(keys.finnhub)}`)
+      .then(r => (r.data || []).map(x => ({...x, symbol:s}))).catch(() => [])));
+  insiders = all.flat().sort((a, b) => String(b.filingDate).localeCompare(String(a.filingDate)));
+  insAt = Date.now();
+  renderInsiders();
+}
+function renderInsiders(){
+  const rows = insiders.filter(x => insAll || x.transactionCode === 'P' || x.transactionCode === 'S').slice(0, 80);
+  const buys = insiders.filter(x => x.transactionCode === 'P');
+  const head = `<p style="font-size:14px;margin:0 0 8px">Last 60 days: <b class="up">${buys.length}</b> open-market insider buys across ${new Set(buys.map(b => b.symbol)).size} semis names. <span class="muted">Insider buying with their own cash is the stronger signal. Most sales are pre-planned 10b5-1 trades.</span></p>`;
+  $('insiderBox').innerHTML = head + (rows.length ? `<table><thead><tr><th>Filed</th><th>Ticker</th><th>Insider</th><th>Type</th><th class="r">Shares</th><th class="r">Value</th></tr></thead><tbody>${rows.map(x => {
+    const val = Math.abs(x.change || 0) * (x.transactionPrice || 0);
+    return `<tr><td class="num">${esc(x.filingDate)}</td><td><b>${esc(x.symbol)}</b></td><td>${esc(x.name)}</td><td class="${x.transactionCode === 'P' ? 'up' : x.transactionCode === 'S' ? 'down' : 'muted'}">${esc(CODES[x.transactionCode] || x.transactionCode)}</td><td class="r num">${(x.change || 0).toLocaleString('en-US')}</td><td class="r num">${val ? compact(val) : '—'}</td></tr>`;
+  }).join('')}</tbody></table>` : '<div class="empty">No matching filings in the window.</div>');
+}
+$('insBuys').addEventListener('click', () => { insAll = false; $('insBuys').setAttribute('aria-pressed', 'true'); $('insAll').setAttribute('aria-pressed', 'false'); renderInsiders(); });
+$('insAll').addEventListener('click', () => { insAll = true; $('insAll').setAttribute('aria-pressed', 'true'); $('insBuys').setAttribute('aria-pressed', 'false'); renderInsiders(); });
+
+/* ---------- settings ---------- */
+const dlg = $('settings');
+function renderWalletList(){
+  $('walletList').innerHTML = wallets.map((w, i) => `<div class="row" style="align-items:center;border-top:1px solid var(--line);padding:8px 0"><div style="flex:3 1 200px">${esc(w.label)} <span class="muted" style="font-size:12px">${w.chain} ${esc(w.addr.slice(0, 10))}…</span></div><button type="button" data-rm="${i}" style="flex:0 0 auto">Remove</button></div>`).join('');
+}
+$('openSettings').addEventListener('click', () => { $('kFinnhub').value = keys.finnhub || ''; $('kEther').value = keys.ether || ''; $('wMsg').textContent = ''; renderWalletList(); dlg.showModal(); });
+$('closeSettings').addEventListener('click', () => dlg.close());
+$('walletList').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if(!b) return; wallets.splice(+b.dataset.rm, 1); store.set('md.wallets', wallets); renderWalletList(); });
+$('addWallet').addEventListener('click', () => {
+  const addr = $('wAddr').value.trim(), label = $('wLabel').value.trim() || 'Wallet', ch = chainOf(addr);
+  if(!ch){ $('wMsg').textContent = 'That does not look like a BTC or ETH address.'; return; }
+  if(wallets.length >= 12){ $('wMsg').textContent = 'Up to 12 wallets.'; return; }
+  if(wallets.some(w => w.addr === addr)){ $('wMsg').textContent = 'Already watching that address.'; return; }
+  wallets.push({label, addr, chain:ch}); store.set('md.wallets', wallets);
+  $('wAddr').value = ''; $('wLabel').value = ''; $('wMsg').textContent = `Added ${ch} wallet.`; renderWalletList();
+});
+$('saveSettings').addEventListener('click', () => {
+  keys = {finnhub:$('kFinnhub').value.trim(), ether:$('kEther').value.trim()}; store.set('md.keys', keys);
+  dlg.close(); refresh(true);
+});
+
+/* ---------- refresh loop ---------- */
+let left = 60, busy = false;
+async function refresh(force){
+  if(busy) return; busy = true; left = 60;
+  try{
+    await Promise.allSettled([
+      loadChain().catch(() => { $('chainBody').innerHTML = '<tr><td colspan="4" class="muted">mempool.space unreachable. Retrying.</td></tr>'; }),
+      loadWallets(),
+      loadInsiders(force).catch(e => { $('insiderBox').innerHTML = `<p class="down">Finnhub error: ${esc(e.message)}</p>` + insiderLinks(); })
+    ]);
+    if(!newsHover || force) drawNews();
+  } finally { busy = false; }
+}
+$('refreshNow').addEventListener('click', () => refresh(true));
+setInterval(() => {
+  session();
+  if(document.hidden) return;
+  left -= 1; $('countdown').textContent = Math.max(left, 0);
+  if(left <= 0) refresh(false);
+}, 1000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && left < 50) refresh(false); });
+session();
+refresh(true);
+
+window.__md = {analyze, setup, C};
+}
+</script>
+</body>
+</html>
