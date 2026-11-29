@@ -939,15 +939,17 @@ function addLiq(x){
   LIQ.set(key, {sym, price, amount, ts, usd:price * amount, long:String(x.side).toLowerCase() === 'sell'});
 }
 async function loadLiqs(sym){
-  let cursor = '', oldest = Date.now();
+  let cursor = '', oldest = Date.now(), complete = true;
   for (let page = 0; page < 5; page++) {
     const j = await getJSON(LIQ_HIST(sym) + (cursor ? '&cursor=' + cursor : '')); if (j.code !== '00000') throw new Error(j.msg || 'error');
     const list = (j.data && j.data.list) || []; list.forEach(addLiq);
     if (list.length) oldest = Math.min(oldest, ...list.map(x => +x.ts));
     if (list.length < 100 || oldest < Date.now() - 864e5 || !(j.data && j.data.cursor)) break;
+    if (page === 4) complete = false;
     cursor = j.data.cursor; await new Promise(r => setTimeout(r, 300));
   }
-  liqSince[sym] = Math.min(liqSince[sym] || Infinity, oldest);
+  // only flag a gap when Bitget had more records than we paged through
+  liqSince[sym] = complete ? null : oldest;
 }
 async function refreshLiqs(){ for (const s of LQ_SYMS) { try { await loadLiqs(s); } catch (e) { $('liqNote').textContent = `Couldn't load liquidation history for some markets (${e.message}). Retrying.`; } await new Promise(r => setTimeout(r, 250)); } renderLiqs(); drawHM(); }
 refreshLiqs(); setInterval(() => { if (!document.hidden) refreshLiqs(); }, 30000);
@@ -965,7 +967,7 @@ function renderLiqs(){
     const sum = (ms, long) => mine.filter(l => l.ts >= now - ms && l.long === long).reduce((a, l) => a + l.usd, 0);
     const L1 = sum(36e5, true), S1 = sum(36e5, false), L24 = sum(864e5, true), S24 = sum(864e5, false), tot = L24 + S24 || 1;
     const big = mine.filter(l => l.ts >= now - 864e5).sort((a, b) => b.usd - a.usd)[0];
-    const partial = liqSince[s] && liqSince[s] > now - 864e5 + 6e5;
+    const partial = !!liqSince[s] && liqSince[s] > now - 864e5 + 6e5;
     return `<div class="card lq" data-s="${s}">
       <div class="coin-head"><h3>${esc(m.label)}</h3><span class="muted" style="font-size:12px">${m.tick ? esc(fmtP(m, m.tick.last)) : ''}</span></div>
       <div class="lqbar" title="Share of the last 24h: longs liquidated vs shorts"><i class="dn" style="width:${(L24 / tot * 100).toFixed(1)}%"></i><i class="upb" style="width:${(S24 / tot * 100).toFixed(1)}%"></i></div>
