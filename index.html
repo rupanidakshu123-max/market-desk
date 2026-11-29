@@ -387,7 +387,7 @@ async function fetchSource(src){
   if (src.kind === 'bitget') {
     const j = await getJSON(src.url); if (j.code !== '00000') throw new Error(j.msg || 'error');
     // keep listings, delistings, futures and stock-perp notices; drop deposit/withdrawal, copy-trading and promo housekeeping
-    const noise = /copy trad|deposit|withdraw|maintenance|campaign|promotion|giveaway|airdrop|launchpool|candybomb|poolx|reward|competition|carnival|word of the day|quiz/i;
+    const noise = /copy trad|deposit|withdraw|maintenance|campaign|promotion|giveaway|airdrop|launchpool|candybomb|poolx|reward|competition|carnival|word of the day|quiz|dividend|settlement|fee rate|trading hours|funding rate interval|adjust/i;
     return (j.data || []).filter(x => !noise.test(x.annTitle || '')).map(x => ({title:x.annTitle, link:x.annUrl, ts:+x.cTime || +x.annTime || Date.now(), src:'Bitget'}));
   }
   const r = await fetch(src.url, {cache:'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -876,8 +876,9 @@ async function loadPos(){
   for (const s of POS_SYMS) {
     const P = POS[s] = POS[s] || {};
     try { const j = await getJSON(`https://api.bitget.com/api/v2/mix/market/open-interest?symbol=${s}&productType=usdt-futures`); const x = j.data && j.data.openInterestList && j.data.openInterestList[0]; if (x) P.oi = +x.size; } catch (e) {}
-    try { const j = await getJSON(`https://api.bitget.com/api/v2/mix/market/account-long-short?symbol=${s}&period=1h`); const a = j.data; if (Array.isArray(a) && a.length) P.longAcc = +a[a.length - 1].longAccountRatio; } catch (e) {}
-    try { const j = await getJSON(`https://api.bitget.com/api/v2/mix/market/taker-buy-sell?symbol=${s}&period=1h`); const a = j.data; if (Array.isArray(a) && a.length) { const x = a[a.length - 1], b = +x.buyVolume, se = +x.sellVolume; P.takerBuy = b + se ? b / (b + se) : null; } } catch (e) {}
+    const cryptoSym = !STOCKY.has(M[s].group);
+    if (cryptoSym) try { const j = await getJSON(`https://api.bitget.com/api/v2/mix/market/account-long-short?symbol=${s}&period=1h`); const a = j.data; if (Array.isArray(a) && a.length) P.longAcc = +a[a.length - 1].longAccountRatio; } catch (e) {}
+    if (cryptoSym) try { const j = await getJSON(`https://api.bitget.com/api/v2/mix/market/taker-buy-sell?symbol=${s}&period=1h`); const a = j.data; if (Array.isArray(a) && a.length) { const x = a[a.length - 1], b = +x.buyVolume, se = +x.sellVolume; P.takerBuy = b + se ? b / (b + se) : null; } } catch (e) {}
     await new Promise(r => setTimeout(r, 150));
   }
   renderPos();
