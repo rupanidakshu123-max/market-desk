@@ -18,7 +18,7 @@ async function shoot(w, h, name){
       setupsAll:all.filter(m => ['scalp','day','swing','position'].every(k => m.setups[k])).length,
       waits:all.filter(m => m.setups.day && m.setups.day.side === 'Wait').length, longs:all.filter(m => m.setups.day && m.setups.day.side === 'Long').length, shorts:all.filter(m => m.setups.day && m.setups.day.side === 'Short').length,
       rr:all.map(m => m.setups.day && m.setups.day.rr).filter(Boolean).map(x => +x.toFixed(1)),
-      news:document.getElementById('newsUpdated')?.textContent, newsTop:[...document.querySelectorAll('#newsW li')].slice(0,6).map(li=>li.innerText.replace(/\n/g,' — ').slice(0,90)),
+      news:document.getElementById('newsUpdated')?.textContent, newsTop:[...document.querySelectorAll('#newsW li')].slice(0,15).map(li=>li.innerText.replace(/\n/g,' — ').slice(0,140)),
       cal:document.getElementById('calBox')?.innerText.slice(0,300), pos:document.getElementById('posBody')?.innerText.replace(/\s+/g,' '), prints:document.querySelectorAll('#printsBody tr').length,
       lq:[document.getElementById('lqTotal')?.innerText, document.getElementById('lqTotLbl')?.innerText, document.querySelector('.lqsplit')?.innerText.replace(/\s+/g,' '), document.getElementById('lqTree')?.innerText.replace(/\s+/g,' ').slice(0,200), document.getElementById('lqFoot')?.innerText.slice(0,160)],
       tfs:['scalp','s5','day','h1','swing','position','week'].map(k=>k+':'+all.filter(m=>m.setups[k]).length+'/'+all.filter(m=>m.setups[k]&&m.setups[k].side!=='Wait').length+'/'+all.filter(m=>(m.bars[k]||[]).length>=60).length).join(' '),

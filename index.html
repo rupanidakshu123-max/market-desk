@@ -175,6 +175,9 @@ table.mini{font-size:13px}table.mini td{padding:4px 2px;border:0}
 .ttile[data-sym]{cursor:pointer}.ttile[data-sym]:hover{filter:brightness(1.15)}
 .lqsub{font-size:15px;margin:6px 0 10px;color:var(--muted);font-weight:500}
 @media(max-width:700px){.tree{height:240px}}
+.nmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;margin-top:3px}
+.nchip{font-size:11px;padding:1px 7px;min-height:0;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mint);cursor:pointer}
+.mover{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#1a1408;background:var(--warn);border-radius:4px;padding:1px 5px;vertical-align:2px}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:22px 0 40px}
 @media(max-width:600px){.gauge{height:380px}.hide-s{display:none}table{font-size:13px}}
 </style>
@@ -319,7 +322,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 </main>
 
 <footer><div class="wrap"><p class="footmeta"><span>Version Nov 28 · 11:59 pm</span> · <span class="num" id="clock">—</span> · Panels refresh in <b id="countdown">60</b>s <button id="refreshNow" type="button" class="ghost small">Refresh now</button></p>
-  Data: Bitget USDT-M futures (live prices, candles, order book, liquidations and trades for crypto, stocks, indices and macro), news from Bitget, Cointelegraph and CNBC, economic calendar from Forex Factory, Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
+  Data: Bitget USDT-M futures (live prices, candles, order book, liquidations and trades for crypto, stocks, indices and macro), news from Cointelegraph, CoinDesk, Google News, CNBC and Bitget, economic calendar from Forex Factory, Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
 </div></footer>
 
 <button type="button" class="chatfab" id="chatOpen">Ask AI</button>
@@ -397,18 +400,47 @@ function tv(el, name, cfg){
 const T = {colorTheme:'dark', isTransparent:true, locale:'en'};
 
 
-/* ---------- live news (no TradingView) ---------- */
-const NEWS_SRC = {
-  crypto:[{name:'Cointelegraph', kind:'rss2json', url:'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://cointelegraph.com/rss')}, {name:'CoinDesk', kind:'rss2json', url:'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://www.coindesk.com/arc/outboundfeeds/rss/')}],
-  markets:[{name:'CNBC Markets', kind:'rss', url:'https://www.cnbc.com/id/20910258/device/rss/rss.html'}, {name:'CNBC', kind:'rss', url:'https://www.cnbc.com/id/100003114/device/rss/rss.html'}, {name:'MarketWatch', kind:'rss', url:'https://feeds.content.dowjones.io/public/rss/mw_marketpulse'}],
-  bitget:[{name:'Bitget', kind:'bitget', url:'https://api.bitget.com/api/v2/public/annoucements?language=en_US'}]
+/* ---------- live news: targeted feeds, filtered for what moves crypto, semis and US indices ---------- */
+const R2J = u => 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(u);
+const GN = q => R2J(`https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:2d')}&hl=en-US&gl=US&ceid=US:en`);
+const NEWS_SRC = [
+  {name:'Cointelegraph', kind:'rss2json', cat:'crypto', all:true, url:R2J('https://cointelegraph.com/rss')},
+  {name:'CoinDesk', kind:'rss2json', cat:'crypto', all:true, url:R2J('https://www.coindesk.com/arc/outboundfeeds/rss/')},
+  {name:'Google News', kind:'rss2json', cat:'semis', gn:true, url:GN('Nvidia OR semiconductor OR "chip stocks" OR SOXX OR Broadcom OR TSMC')},
+  {name:'Google News', kind:'rss2json', cat:'macro', gn:true, url:GN('"Federal Reserve" OR Fed OR inflation OR tariffs OR "Treasury yields" OR jobs report')},
+  {name:'Google News', kind:'rss2json', cat:'markets', gn:true, url:GN('"stock market" OR "S&P 500" OR Nasdaq OR "Wall Street"')},
+  {name:'CNBC Tech', kind:'rss', cat:'semis', url:'https://www.cnbc.com/id/19854910/device/rss/rss.html'},
+  {name:'CNBC Economy', kind:'rss', cat:'macro', url:'https://www.cnbc.com/id/20910258/device/rss/rss.html'},
+  {name:'CNBC Investing', kind:'rss', cat:'markets', url:'https://www.cnbc.com/id/15839069/device/rss/rss.html'},
+  {name:'Bitget', kind:'bitget', cat:'bitget', all:true, url:'https://api.bitget.com/api/v2/public/annoucements?language=en_US'}
+];
+const TOPICS = {
+  crypto:/\b(bitcoin|btc|ether(eum)?|solana|crypto\w*|stablecoins?|tether|usdt|binance|coinbase|bitget|xrp|dogecoin|defi|tokens?|tokeniz\w+|blockchain|altcoins?|memecoins?|hyperliquid|wlfi|saylor)\b/i,
+  semis:/\b(nvidia|nvda|semiconductors?|chips?|chipmakers?|soxx|soxl|sox|amd|broadcom|tsmc|micron|intel|asml|qualcomm|marvell|arm holdings|lam research|applied materials|kla|hbm|gpus?|blackwell|jensen huang|data cent(er|re)s?|ai (trade|stocks|bubble|spending|capex))\b/i,
+  macro:/\b(fed|federal reserve|fomc|powell|warsh|rate (hikes?|cuts?)|interest rates?|inflation|cpi|pce|ppi|jobs report|payrolls|jobless|unemployment|gdp|tariffs?|treasur(y|ies)|yields?|bonds?|dollar|recession|oil|opec|iran|hormuz|export (curbs|controls)|sanctions?|ecb|boj|bessent)\b/i,
+  markets:/(s&p|s&amp;p|\b(nasdaq|dow|stocks?|futures|wall street|sell-?off|rally|correction|bear market|bull market|vix|volatility|earnings|shares|investors|anthropic|openai|apple|microsoft|amazon|meta|tesla|alphabet|google|palantir|robinhood)\b)/i
 };
-const NEWS_TABS = [['all','All'],['crypto','Crypto'],['markets','Stocks & markets'],['bitget','Bitget announcements']];
-let newsKey = store.get('md.news2', 'all'), newsItems = [], newsErr = [], newsAt = 0;
+const NOT_TRADING = /\b(dividend stocks|student loans?|retire(ment|es)?|mortgages?|credit cards?|recipes?|the traitors|smartwatch|holiday plans|where to look for deals|car prices|healthcare|wedding|vacation)\b/i;
+const MOVER = /\b(fed|fomc|powell|warsh|cpi|pce|ppi|payrolls|jobs report|rate (hikes?|cuts?)|tariffs?|export (curbs|controls)|sanctions?|hack(ed|s)?|exploit|sec (sues|charges|approves)|etf (approval|approved|inflows|outflows)|delist\w*|halt\w*|bankrupt\w*|downgrade\w*|testif\w*|investigation|plunges?|crash\w*|record high|record low)\b/i;
+const TICK_RX = [['BTCUSDT',/\bbitcoin\b|\bBTC\b/i],['ETHUSDT',/\bether(eum)?\b|\bETH\b/i],['SOLUSDT',/\bsolana\b|\bSOL\b/],['XRPUSDT',/\bXRP\b|\bripple\b/i],['DOGEUSDT',/\bdogecoin\b|\bDOGE\b/i],['HYPEUSDT',/\bhyperliquid\b|\bHYPE\b/],['ZECUSDT',/\bzcash\b|\bZEC\b/i],['BNBUSDT',/\bBNB\b/],
+  ['SOXXUSDT',/\bSOX[XL]?\b|chip stocks|semiconductor (stocks|etf|index)/i],['NVDAUSDT',/\bnvidia\b|\bNVDA\b|jensen huang/i],['AMDUSDT',/\bAMD\b/],['AVGOUSDT',/\bbroadcom\b/i],['TSMUSDT',/\bTSMC\b|taiwan semiconductor/i],['MUUSDT',/\bmicron\b/i],['ASMLUSDT',/\bASML\b/],['INTCUSDT',/\bintel\b/i],['QCOMUSDT',/\bqualcomm\b/i],['MRVLUSDT',/\bmarvell\b/i],['SMCIUSDT',/\bsuper ?micro\b/i],
+  ['SP500USDT',/S&P 500|S&amp;P 500|\bSPX\b/],['NDX100USDT',/\bnasdaq\b/i],['AAPLUSDT',/\bapple\b/i],['MSFTUSDT',/\bmicrosoft\b/i],['GOOGLUSDT',/\balphabet\b|\bgoogle\b/i],['AMZNUSDT',/\bamazon\b/i],['METAUSDT',/\bMeta\b/],['TSLAUSDT',/\btesla\b/i],['PLTRUSDT',/\bpalantir\b/i],['COINUSDT',/\bcoinbase\b/i],['MSTRUSDT',/\bmicrostrategy\b|\bsaylor\b/i],['HOODUSDT',/\brobinhood\b/i],
+  ['XAUUSDT',/\bgold\b/i],['XAGUSDT',/\bsilver\b/i],['DXYUSDT',/\bdollar index\b|\bDXY\b/],['NATGASUSDT',/\bnatural gas\b/i]];
+const NEWS_TABS = [['all','All'],['crypto','Crypto'],['semis','Semis & AI'],['macro','Macro & Fed'],['markets','Stocks'],['bitget','Bitget']];
+const TOPIC_LBL = {crypto:'Crypto', semis:'Semis', macro:'Macro', markets:'Stocks'};
+let newsKey = store.get('md.news3', 'all'), newsItems = [], newsErr = [], newsAt = 0;
+const unesc = t => String(t || '').replace(/&amp;/g, '&').replace(/&apos;|&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#x2019;/g, '’').trim();
 async function fetchSource(src){
   if (src.kind === 'rss2json') {
+    // rss2json refreshes feeds slowly; asking more than every 5 minutes only burns its quota
+    if (src.cache && Date.now() - src.at < 5 * 60e3) return src.cache;
     const j = await getJSON(src.url); if (j.status !== 'ok') throw new Error(j.message || 'feed error');
-    return j.items.map(x => ({title:x.title, link:x.link, ts:Date.parse(String(x.pubDate).replace(' ', 'T') + 'Z'), src:src.name}));
+    src.at = Date.now();
+    return src.cache = j.items.map(x => {
+      let title = unesc(x.title), from = src.name;
+      if (src.gn) { const i = title.lastIndexOf(' - '); if (i > 20) { from = title.slice(i + 3); title = title.slice(0, i); } }
+      return {title, link:x.link, ts:Date.parse(String(x.pubDate).replace(' ', 'T') + 'Z'), src:from};
+    });
   }
   if (src.kind === 'bitget') {
     const j = await getJSON(src.url); if (j.code !== '00000') throw new Error(j.msg || 'error');
@@ -418,28 +450,44 @@ async function fetchSource(src){
   }
   const r = await fetch(src.url, {cache:'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status);
   const doc = new DOMParser().parseFromString(await r.text(), 'text/xml');
-  return [...doc.querySelectorAll('item')].map(it => ({title:it.querySelector('title')?.textContent, link:it.querySelector('link')?.textContent, ts:Date.parse(it.querySelector('pubDate')?.textContent || ''), src:src.name}));
+  return [...doc.querySelectorAll('item')].map(it => ({title:unesc(it.querySelector('title')?.textContent), link:it.querySelector('link')?.textContent, ts:Date.parse(it.querySelector('pubDate')?.textContent || ''), src:src.name}));
 }
 async function loadNews(){
-  const out = [], errs = [];
-  await Promise.all(Object.entries(NEWS_SRC).map(async ([cat, list]) => {
-    for (const src of list) { try { (await fetchSource(src)).forEach(x => { if (x.title) out.push({...x, cat}); }); } catch (e) { errs.push(src.name); } }
+  const out = [], errs = [], now = Date.now();
+  await Promise.all(NEWS_SRC.map(async src => {
+    try {
+      for (const x of await fetchSource(src)) {
+        if (!x.title || !isFinite(x.ts)) continue;
+        // stale stories go: 3 days for news, 10 days for Bitget notices
+        if (x.ts < now - (src.cat === 'bitget' ? 10 : 3) * 864e5) continue;
+        const topics = src.cat === 'bitget' ? ['bitget'] : Object.keys(TOPICS).filter(k => TOPICS[k].test(x.title));
+        if (src.cat !== 'bitget' && !topics.includes(src.cat) && src.all) topics.unshift(src.cat);
+        // general feeds only keep headlines that touch what's traded here
+        if (!src.all && (!topics.length || NOT_TRADING.test(x.title))) continue;
+        const syms = TICK_RX.filter(([, rx]) => rx.test(x.title)).map(([s]) => s).slice(0, 3);
+        out.push({...x, topics, syms, mover:src.cat !== 'bitget' && MOVER.test(x.title)});
+      }
+    } catch (e) { if (!errs.includes(src.name)) errs.push(src.name); }
   }));
-  const seen = new Set(), uniq = out.filter(x => { const k = String(x.title).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-  if (uniq.length) { newsItems = uniq.sort((a, b) => (b.ts || 0) - (a.ts || 0)); newsAt = Date.now(); }
+  const norm = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').slice(0, 60);
+  const seen = new Set(), uniq = out.sort((a, b) => b.ts - a.ts).filter(x => { const k = norm(x.title); if (seen.has(k)) return false; seen.add(k); return true; });
+  if (uniq.length) { newsItems = uniq; newsAt = Date.now(); }
   newsErr = errs; renderNews();
 }
 const agoTxt = ts => { if (!isFinite(ts)) return ''; const m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 function renderNews(){
   $('newsTabs').innerHTML = NEWS_TABS.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === newsKey}">${l}</button>`).join('');
-  const list = newsItems.filter(x => newsKey === 'all' || x.cat === newsKey).slice(0, 40);
+  const list = newsItems.filter(x => newsKey === 'all' || x.topics.includes(newsKey)).slice(0, 50);
   $('newsW').innerHTML = list.length ? '<ul class="newslist">' + list.map(x => {
     const ok = /^https:\/\//.test(String(x.link || ''));
-    return `<li>${ok ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}<div class="muted" style="font-size:12px">${esc(x.src)} · ${agoTxt(x.ts)}</div></li>`;
-  }).join('') + '</ul>' : `<p class="empty" style="padding:12px">${newsAt ? 'No headlines in this tab right now.' : 'Loading headlines…'}</p>`;
-  $('newsUpdated').textContent = newsAt ? `Updated ${agoTxt(newsAt)} · every 2 min${newsErr.length ? ' · unavailable: ' + newsErr.join(', ') : ''}` : newsErr.length ? `Couldn't reach ${newsErr.join(', ')}. Retrying every 2 min.` : '—';
+    const chips = x.syms.filter(s => M[s]).map(s => `<button type="button" class="nchip" data-sym="${s}">${esc(M[s].label)}</button>`).join('');
+    return `<li>${x.mover ? '<span class="mover">Market-moving</span> ' : ''}${ok ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}
+      <div class="nmeta"><span class="muted">${esc(x.src)} · ${agoTxt(x.ts)}${x.topics[0] && x.topics[0] !== 'bitget' && newsKey === 'all' ? ' · ' + x.topics.filter(t => TOPIC_LBL[t]).map(t => TOPIC_LBL[t]).join(', ') : ''}</span>${chips}</div></li>`;
+  }).join('') + '</ul>' : `<p class="empty" style="padding:12px">${newsAt ? 'No headlines in this tab in the last 3 days.' : 'Loading headlines…'}</p>`;
+  $('newsUpdated').textContent = newsAt ? `Updated ${agoTxt(newsAt)} · last 3 days${newsErr.length ? ' · unavailable: ' + newsErr.join(', ') : ''}` : newsErr.length ? `Couldn't reach ${newsErr.join(', ')}. Retrying every 2 min.` : '—';
 }
-$('newsTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; newsKey = b.dataset.k; store.set('md.news2', newsKey); renderNews(); });
+$('newsTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; newsKey = b.dataset.k; store.set('md.news3', newsKey); renderNews(); });
+$('newsW').addEventListener('click', e => { const c = e.target.closest('[data-sym]'); if (c) selectMarket(c.dataset.sym, true); });
 renderNews(); loadNews(); setInterval(() => { if (!document.hidden) loadNews(); }, 120e3); setInterval(renderNews, 30e3);
 
 /* ---------- market session (NYSE) ---------- */
