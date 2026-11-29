@@ -162,6 +162,19 @@ table.mini{font-size:13px}table.mini td{padding:4px 2px;border:0}
 #guide summary{cursor:pointer;list-style:none}#guide summary::-webkit-details-marker{display:none}
 #guide summary h2::after{content:' +';color:var(--muted)}#guide details[open] summary h2::after{content:' −'}
 @media(max-width:700px){.calc{grid-template-columns:1fr 1fr}.calcout{grid-column:1/-1}}
+.lqsum{margin-bottom:16px}
+.lqsum-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lqlive{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--warn)}
+.lqbig{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:14px 0 4px}
+.lqbig b{font-size:clamp(40px,8vw,64px);line-height:1;letter-spacing:-.02em}.lqbig span{color:var(--muted);font-size:clamp(15px,2.4vw,20px)}
+.lqbar.big{height:12px;margin:14px 0 8px}
+.lqsplit{display:flex;justify-content:space-between;font-size:clamp(14px,2.4vw,18px);gap:10px}
+.tree{position:relative;height:300px;margin-top:16px}
+.ttile{position:absolute;box-sizing:border-box;border:2px solid var(--panel);border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink);overflow:hidden;text-align:center;min-height:0;font-size:var(--fs)}
+.ttile b{font-size:var(--fs);line-height:1.1;white-space:nowrap}.ttile span{font-size:calc(var(--fs)*.72);opacity:.9}.ttile small{font-size:12px;color:var(--muted)}
+.ttile[data-sym]{cursor:pointer}.ttile[data-sym]:hover{filter:brightness(1.15)}
+.lqsub{font-size:15px;margin:6px 0 10px;color:var(--muted);font-weight:500}
+@media(max-width:700px){.tree{height:240px}}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:22px 0 40px}
 @media(max-width:600px){.gauge{height:380px}.hide-s{display:none}table{font-size:13px}}
 </style>
@@ -218,8 +231,17 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 </section>
 
 <section class="band" id="liqs">
-  <div class="sec-head"><div><h2>Liquidations</h2><p class="sub">Forced closes on Bitget USDT-M futures: a live stream, plus Bitget's history, re-checked every 30 seconds.</p></div></div>
+  <div class="sec-head"><div><h2>Liquidations</h2><p class="sub">Every forced close on Bitget's USDT-M futures, crypto and stock perps alike: live stream plus Bitget's history, re-checked every minute.</p></div></div>
   <p class="warn" id="liqNote" style="font-size:12px;margin:0 0 8px"></p>
+  <div class="card lqsum">
+    <div class="lqsum-top"><div class="tabs" id="lqWin" role="group" aria-label="Liquidation window" style="margin:0"></div><span class="lqlive"><span class="dot on"></span>Bitget · live</span></div>
+    <div class="lqbig"><b class="num" id="lqTotal">—</b><span id="lqTotLbl">liquidated in the past 24 hours</span></div>
+    <div class="lqbar big"><i class="dn" id="lqBarL" style="width:50%"></i><i class="upb" id="lqBarS" style="width:50%"></i></div>
+    <div class="lqsplit"><span><span class="down">Longs</span> <b class="num" id="lqL">—</b> <span class="muted num" id="lqLp"></span></span><span><span class="muted num" id="lqSp"></span> <b class="num" id="lqS">—</b> <span class="lav">Shorts</span></span></div>
+    <div class="tree" id="lqTree"><p class="empty">Loading Bitget's liquidation history…</p></div>
+    <p class="muted" id="lqFoot" style="font-size:12px;margin:10px 0 0"></p>
+  </div>
+  <h3 class="lqsub">BTC, ETH, SOL, SOXX and SOXL</h3>
   <div class="grid lqgrid" id="liqCards"></div>
   <div class="card scroll feed" style="margin-top:14px;padding:4px 8px;max-height:460px"><table><thead><tr><th>Time</th><th>Market</th><th>Side</th><th class="r">Price</th><th class="r">Value</th></tr></thead><tbody id="liqBody"></tbody></table></div>
 </section>
@@ -296,7 +318,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 
 </main>
 
-<footer><div class="wrap"><p class="footmeta"><span>Version Nov 28 · 9:30 pm</span> · <span class="num" id="clock">—</span> · Panels refresh in <b id="countdown">60</b>s <button id="refreshNow" type="button" class="ghost small">Refresh now</button></p>
+<footer><div class="wrap"><p class="footmeta"><span>Version Nov 28 · 11:59 pm</span> · <span class="num" id="clock">—</span> · Panels refresh in <b id="countdown">60</b>s <button id="refreshNow" type="button" class="ghost small">Refresh now</button></p>
   Data: Bitget USDT-M futures (live prices, candles, order book, liquidations and trades for crypto, stocks, indices and macro), news from Bitget, Cointelegraph and CNBC, economic calendar from Forex Factory, Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
 </div></footer>
 
@@ -488,8 +510,8 @@ function analyze(bars){
   const trend = last > e50 && e20 > e50 ? 1 : last < e50 && e20 < e50 ? -1 : 0;
   return {last, e20, e50, rsi:r, hist, histPrev, pctB, unit, adx:dx ? dx.adx : null, res, sup, lo10, hi10, relVol, trend};
 }
-const STOP_FLOOR = {scalp:0.0012, day:0.003, swing:0.01, position:0.025};
-const TFNAME = {scalp:'scalp', day:'day', swing:'swing', position:'position'};
+const STOP_FLOOR = {scalp:0.0012, s5:0.002, day:0.003, h1:0.005, swing:0.01, position:0.025, week:0.05};
+const TFNAME = {scalp:'1m', s5:'5m', day:'15m', h1:'1-hour', swing:'4-hour', position:'daily', week:'weekly'};
 // one setup per market and timeframe: trade only clear, strong trends that the bigger timeframe agrees with,
 // enter near the 20 EMA, stop beyond structure, and only when the first target pays at least 1.5× the risk
 function setup(a, hi, tfk, hiK, stocky){
@@ -543,10 +565,14 @@ const BG_WS = 'wss://ws.bitget.com/v2/ws/public';
 const MIX_CANDLES = 'https://api.bitget.com/api/v2/mix/market/candles';
 const MIX_TICKERS = 'https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES';
 const TFS = [
-  {k:'scalp', ch:'candle1m', g:'1m', step:6e4, label:'scalp', name:'Scalp · 1m', note:'Scalps on 1-minute candles: held for minutes up to an hour.'},
-  {k:'day', ch:'candle15m', g:'15m', step:9e5, label:'day', name:'Day · 15m', note:'Day trades on 15-minute candles: held for hours, usually closed the same day.'},
-  {k:'swing', ch:'candle4H', g:'4H', step:144e5, label:'swing', name:'Swing · 4H', note:'Swing trades on 4-hour candles: held for days to a couple of weeks.'},
-  {k:'position', ch:'candle1D', g:'1D', step:864e5, label:'position', name:'Position · 1D', note:'Position trades on daily candles: held for weeks to months.'}
+  {k:'scalp', ch:'candle1m', g:'1m', step:6e4, name:'Scalp · 1m', note:'Scalps on 1-minute candles: held for minutes.'},
+  {k:'s5', ch:'candle5m', g:'5m', step:3e5, name:'Scalp · 5m', note:'Scalps on 5-minute candles: held for up to an hour or two.'},
+  {k:'day', ch:'candle15m', g:'15m', step:9e5, name:'Day · 15m', note:'Day trades on 15-minute candles: held for hours, usually closed the same day.'},
+  {k:'h1', ch:'candle1H', g:'1H', step:36e5, name:'Day · 1H', note:'Intraday-to-overnight trades on 1-hour candles: held for hours to a couple of days.'},
+  {k:'swing', ch:'candle4H', g:'4H', step:144e5, name:'Swing · 4H', note:'Swing trades on 4-hour candles: held for days to a couple of weeks.'},
+  // Bitget's daily and weekly candles open at 00:00 UTC+8 (16:00 UTC; weeks on Monday UTC+8)
+  {k:'position', ch:'candle1D', g:'1D', step:864e5, off:576e5, chunks:2, name:'Position · 1D', note:'Position trades on daily candles: held for weeks to months.'},
+  {k:'week', ch:'candle1W', g:'1W', step:6048e5, off:3168e5, chunks:6, name:'Macro · 1W', note:'Big-picture trades on weekly candles: held for months. Stock futures may lack the history for this one.'}
 ];
 const GROUPS = [['all','All'],['crypto','Crypto'],['semis','Semis'],['index','US indices & ETFs'],['tech','Big tech'],['macro','Macro']];
 const U = [
@@ -589,7 +615,7 @@ function mergeBars(list, rows){ const map = new Map(list.map(b => [b.t, b])); fo
 function applyTick(m, price, ts){
   for (const tf of TFS) {
     const bars = m.bars[tf.k]; if (!bars || !bars.length) continue;
-    const t = Math.floor(ts / tf.step) * tf.step, last = bars[bars.length - 1];
+    const off = tf.off || 0, t = Math.floor((ts - off) / tf.step) * tf.step + off, last = bars[bars.length - 1];
     if (t === last.t) { last.c = price; last.h = Math.max(last.h, price); last.l = Math.min(last.l, price); }
     else if (t > last.t) { bars.push({t, o:last.c, h:Math.max(last.c, price), l:Math.min(last.c, price), c:price, v:0}); if (bars.length > 1000) bars.shift(); }
   }
@@ -614,8 +640,19 @@ async function runQueue(){
     const {sym, k} = queue.shift(), m = M[sym], tf = tfOf(k);
     if (m.bad) continue;
     try {
+      const first = !(m.bars[k] || []).length;
       const j = await getJSON(`${MIX_CANDLES}?symbol=${sym}&productType=usdt-futures&granularity=${tf.g}&limit=300`);
       if (j.code !== '00000' || !Array.isArray(j.data)) throw new Error(j.msg || 'bad answer');
+      // daily and weekly answers stop at 90 days, so page further back once on first load
+      if (first && tf.chunks > 1 && j.data.length) {
+        let end = +j.data[0][0] - 1;
+        for (let c = 1; c < tf.chunks; c++) {
+          await new Promise(r => setTimeout(r, 80));
+          const o = await getJSON(`https://api.bitget.com/api/v2/mix/market/history-candles?symbol=${sym}&productType=usdt-futures&granularity=${tf.g}&limit=200&endTime=${end}`);
+          if (o.code !== '00000' || !Array.isArray(o.data) || !o.data.length) break;
+          j.data = o.data.concat(j.data); end = +o.data[0][0] - 1;
+        }
+      }
       if (!j.data.length && !(m.bars[k] || []).length) { m.filled[k] = 'empty'; continue; }
       m.bars[k] = mergeBars(m.bars[k] || [], j.data.map(toBar)); m.filled[k] = 'done'; dirty = true;
       if (sym === sel && k === curTf) drawBG();
@@ -712,7 +749,8 @@ function computeSetups(){
   for (const sym in M) {
     const m = M[sym]; if (m.bad) continue;
     const an = {}; for (const tf of TFS) an[tf.k] = analyze(m.bars[tf.k]); m.an = an;
-    TFS.forEach((tf, i) => { const hk = TFS[i+1] ? TFS[i+1].k : null; m.setups[tf.k] = setup(an[tf.k], hk ? an[hk] : null, tf.k, hk, STOCKY.has(m.group) && closed); });
+    TFS.forEach((tf, i) => { const hk = TFS[i+1] ? TFS[i+1].k : null; m.setups[tf.k] = an[tf.k] ? setup(an[tf.k], hk ? an[hk] : null, tf.k, hk, STOCKY.has(m.group) && closed)
+             : /done|empty/.test(m.filled[tf.k] || '') ? {side:'Wait', reason:`Not enough ${tf.g} history on Bitget yet for this market (needs 60 candles).`, kind:'No trade', grade:'—', conf:'—', score:0, trigLong:null, trigShort:null, why:[`Not enough ${tf.g} history on Bitget yet for this market (needs 60 candles).`], warn:[]} : null; });
     const su = m.setups[curTf];
     if (sym === 'SOXLUSDT' && su && su.side !== 'Wait') su.warn.push('SOXL is 3× leveraged and resets daily. Size it at about a third of a normal position.');
     if (su && su.side !== 'Wait' && STOCKY.has(m.group) && closed) su.warn.unshift('US market closed: this is Bitget\'s 24/7 price and can gap at the open. Grade capped at B.');
@@ -751,7 +789,7 @@ function selectMarket(sym, scroll){
 }
 
 /* scanner table */
-const waitTag = r => /No clear trend/.test(r) ? 'no trend' : /too weak/.test(r) ? 'weak trend' : /Counter-trend/.test(r) ? 'counter-trend' : /extended/.test(r) ? 'too extended' : /too close/.test(r) ? 'level too close' : '';
+const waitTag = r => /No clear trend/.test(r) ? 'no trend' : /too weak/.test(r) ? 'weak trend' : /Counter-trend/.test(r) ? 'counter-trend' : /extended/.test(r) ? 'too extended' : /too close/.test(r) ? 'level too close' : /history/.test(r) ? 'new listing' : '';
 function renderScanner(){
   const rows = Object.values(M).filter(m => !m.bad && (curGroup === 'all' || m.group === curGroup));
   const order = U.map(u => u[1]);
@@ -942,7 +980,7 @@ function paintBG(){
   const n = Math.max(30, Math.min(160, Math.floor(plotW / 7))), vis = all.slice(-n), step = plotW / n, bw = Math.max(1, step * 0.68);
   const closes = all.map(b => b.c), e20 = ema(closes, 20).slice(-vis.length), e50 = ema(closes, 50).slice(-vis.length);
   const su = m.setups[curTf];
-  const lv = su ? (su.side !== 'Wait' ? [['Entry', su.entry, INK], ['Stop', su.stop, DN], ['T1', su.t1, UP], ['T2', su.t2, UP]] : [['Break up', su.trigLong, WARN], ['Break down', su.trigShort, WARN]]) : [];
+  const lv = su ? (su.side !== 'Wait' ? [['Entry', su.entry, INK], ['Stop', su.stop, DN], ['T1', su.t1, UP], ['T2', su.t2, UP]] : [['Break up', su.trigLong, WARN], ['Break down', su.trigShort, WARN]]).filter(x => x[1] != null) : [];
   let lo = Math.min(...vis.map(b => b.l)), hi = Math.max(...vis.map(b => b.h));
   for (const [, v] of lv) if (v != null && isFinite(v) && v > lo - (hi - lo) * 0.6 && v < hi + (hi - lo) * 0.6) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
   const pad = (hi - lo) * 0.05 || hi * 0.002; lo -= pad; hi += pad;
@@ -1069,12 +1107,31 @@ const LIQ = new Map();
 const LIQ_HIST = s => `https://api.bitget.com/api/v3/market/liquidations?category=USDT-FUTURES&symbol=${s}&limit=100`;
 const liqSince = {};
 function addLiq(x){
-  const sym = x.symbol || x.instId || x.s; if (!LQ_SYMS.includes(sym)) return;
+  const sym = x.symbol || x.instId || x.s; if (!sym) return;
   const price = +(x.price || x.px), amount = +(x.amount || x.size || x.sz), ts = +(x.ts || x.time || Date.now()); if (!price || !amount) return;
   const key = sym + '|' + ts + '|' + amount + '|' + price; if (LIQ.has(key)) return;
   // a forced sell closes a long position, a forced buy closes a short
   LIQ.set(key, {sym, price, amount, ts, usd:price * amount, long:String(x.side).toLowerCase() === 'sell'});
 }
+/* market-wide: every Bitget USDT-M liquidation, paged back 24h on load, then topped up each minute */
+const LIQ_ALL = 'https://api.bitget.com/api/v3/market/liquidations?category=USDT-FUTURES&limit=100';
+let liqCover = null, liqTop = 0;
+async function loadAllLiqs(){
+  const now = Date.now(), target = liqCover && liqTop ? liqTop - 6e4 : now - 864e5;
+  let cursor = '', oldest = now, reached = false;
+  for (let page = 0; page < 40; page++) {
+    const j = await getJSON(LIQ_ALL + (cursor ? '&cursor=' + cursor : '')); if (j.code !== '00000') throw new Error(j.msg || 'error');
+    const list = (j.data && j.data.list) || []; list.forEach(addLiq);
+    if (list.length) oldest = Math.min(oldest, ...list.map(x => +x.ts));
+    if (list.length < 100 || !(j.data && j.data.cursor) || oldest <= target) { reached = true; break; }
+    cursor = j.data.cursor; await new Promise(r => setTimeout(r, 250));
+  }
+  if (!liqCover) liqCover = reached ? Math.min(oldest, now - 864e5) : oldest;
+  liqTop = now;
+  for (const [k, l] of LIQ) if (l.ts < now - 26 * 36e5) LIQ.delete(k);
+}
+async function refreshAllLiqs(){ try { await loadAllLiqs(); $('liqNote').textContent = ''; } catch (e) { $('liqNote').textContent = `Couldn't reach Bitget's liquidation history (${e.message}). Retrying.`; } renderLiqs(); }
+refreshAllLiqs(); setInterval(() => { if (!document.hidden) refreshAllLiqs(); }, 60000);
 async function loadLiqs(sym){
   let cursor = '', oldest = Date.now(), complete = true;
   for (let page = 0; page < 5; page++) {
@@ -1089,7 +1146,7 @@ async function loadLiqs(sym){
   liqSince[sym] = complete ? null : oldest;
 }
 async function refreshLiqs(){ for (const s of LQ_SYMS) { try { await loadLiqs(s); } catch (e) { $('liqNote').textContent = `Couldn't load liquidation history for some markets (${e.message}). Retrying.`; } await new Promise(r => setTimeout(r, 250)); } renderLiqs(); drawHM(); }
-refreshLiqs(); setInterval(() => { if (!document.hidden) refreshLiqs(); }, 30000);
+setTimeout(refreshLiqs, 6000); setInterval(() => { if (!document.hidden) refreshLiqs(); }, 90000);
 (function liqStream(){
   let w; try { w = new WebSocket('wss://ws.bitget.com/v3/ws/public'); } catch (e) { return; }
   let p;
@@ -1109,15 +1166,77 @@ function renderLiqs(){
       <div class="coin-head"><h3>${esc(m.label)}</h3><span class="muted" style="font-size:12px">${m.tick ? esc(fmtP(m, m.tick.last)) : ''}</span></div>
       <div class="lqbar" title="Share of the last 24h: longs liquidated vs shorts"><i class="dn" style="width:${(L24 / tot * 100).toFixed(1)}%"></i><i class="upb" style="width:${(S24 / tot * 100).toFixed(1)}%"></i></div>
       <div class="lqrow head"><span></span><span class="down">Longs</span><span class="lav">Shorts</span></div>
-      <div class="lqrow"><span class="muted">1h</span><b class="num">${compact(L1)}</b><b class="num">${compact(S1)}</b></div>
-      <div class="lqrow"><span class="muted">24h${partial ? '*' : ''}</span><b class="num">${compact(L24)}</b><b class="num">${compact(S24)}</b></div>
+      ${[['1h', 36e5], ['4h', 144e5], ['12h', 432e5], ['24h', 864e5]].map(([n, ms]) => `<div class="lqrow"><span class="muted">${n}${partial && ms > 36e5 ? '*' : ''}</span><b class="num">${compact(sum(ms, true))}</b><b class="num">${compact(sum(ms, false))}</b></div>`).join('')}
       <p class="muted" style="font-size:12px;margin:6px 0 0">${big ? `Largest: ${big.long ? 'long' : 'short'} ${compact(big.usd)} at ${esc(fmtP(m, big.price))}, ${agoTxt(big.ts)}` : 'No liquidations in the last 24h.'}${partial ? `<br>*only covers ${Math.round((now - liqSince[s]) / 36e5)}h. Bitget returned its most recent records only.` : ''}</p></div>`;
   }).join('');
-  const recent = all.sort((a, b) => b.ts - a.ts).slice(0, 25);
+  renderLiqSummary(all, now);
+  const recent = all.filter(l => M[l.sym]).sort((a, b) => b.ts - a.ts).slice(0, 25);
   $('liqBody').innerHTML = recent.length ? recent.map(l => `<tr><td class="num">${new Date(l.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}<div class="muted" style="font-size:11px">${agoTxt(l.ts)}</div></td><td><b>${esc(M[l.sym].label)}</b></td><td class="${l.long ? 'down' : 'lav'}">${l.long ? 'Long liquidated' : 'Short liquidated'}</td><td class="r num">${esc(fmtP(M[l.sym], l.price))}</td><td class="r num">${compact(l.usd)}</td></tr>`).join('')
     : '<tr><td colspan="5" class="empty">No liquidations yet.</td></tr>';
 }
 setInterval(renderLiqs, 15000);
+
+/* market-wide liquidation summary and treemap */
+const LQ_WINS = [['1h', 36e5, 'hour'], ['4h', 144e5, '4 hours'], ['12h', 432e5, '12 hours'], ['24h', 864e5, '24 hours']];
+let lqWin = +store.get('md.lqwin', 864e5); if (!LQ_WINS.some(w => w[1] === lqWin)) lqWin = 864e5;
+function drawLqWin(){ $('lqWin').innerHTML = LQ_WINS.map(([n, ms]) => `<button type="button" data-ms="${ms}" aria-pressed="${ms === lqWin}">${n}</button>`).join(''); }
+drawLqWin();
+$('lqWin').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lqWin = +b.dataset.ms; store.set('md.lqwin', lqWin); drawLqWin(); renderLiqs(); });
+function squarify(items, x, y, w, h){
+  const out = [], total = items.reduce((a, b) => a + b.v, 0); if (!total || w <= 0 || h <= 0) return out;
+  let rest = items.map(it => ({...it, a:it.v * w * h / total}));
+  while (rest.length) {
+    const side = Math.min(w, h);
+    const worst = r => { const sm = r.reduce((a, b) => a + b.a, 0), mx = Math.max(...r.map(q => q.a)), mn = Math.min(...r.map(q => q.a)); return Math.max(side * side * mx / (sm * sm), sm * sm / (side * side * mn)); };
+    let row = [rest[0]], i = 1;
+    while (i < rest.length && worst(row.concat(rest[i])) <= worst(row)) row.push(rest[i++]);
+    const sm = row.reduce((a, b) => a + b.a, 0);
+    if (w >= h) { const cw = sm / h; let yy = y; for (const r of row) { const rh = r.a / cw; out.push({...r, x, y:yy, w:cw, h:rh}); yy += rh; } x += cw; w -= cw; }
+    else { const rh = sm / w; let xx = x; for (const r of row) { const rw = r.a / rh; out.push({...r, x:xx, y, w:rw, h:rh}); xx += rw; } y += rh; h -= rh; }
+    rest = rest.slice(i);
+  }
+  return out;
+}
+const lqName = sym => M[sym] ? M[sym].label : sym.replace(/USDT$/, '');
+function renderLiqSummary(all, now){
+  const from = now - lqWin, list = all.filter(l => l.ts >= from), wname = LQ_WINS.find(w => w[1] === lqWin)[2];
+  let L = 0, S = 0; const by = new Map(); let big = null;
+  for (const l of list) {
+    if (l.long) L += l.usd; else S += l.usd;
+    const b = by.get(l.sym) || {sym:l.sym, L:0, S:0, n:0}; if (l.long) b.L += l.usd; else b.S += l.usd; b.n++; by.set(l.sym, b);
+    if (!big || l.usd > big.usd) big = l;
+  }
+  const tot = L + S;
+  $('lqTotal').textContent = liqCover ? compact(tot) : '—';
+  $('lqTotLbl').textContent = `liquidated in the past ${wname}`;
+  $('lqBarL').style.width = (tot ? L / tot * 100 : 50) + '%'; $('lqBarS').style.width = (tot ? S / tot * 100 : 50) + '%';
+  $('lqL').textContent = compact(L); $('lqS').textContent = compact(S);
+  $('lqLp').textContent = tot ? Math.round(L / tot * 100) + '%' : ''; $('lqSp').textContent = tot ? Math.round(S / tot * 100) + '%' : '';
+  const box = $('lqTree');
+  if (!liqCover) return;
+  if (!tot) { box.innerHTML = `<p class="empty">No liquidations on Bitget in the past ${wname}.</p>`; }
+  else {
+    const rows = [...by.values()].map(b => ({...b, v:b.L + b.S})).sort((a, b) => b.v - a.v);
+    const W = box.clientWidth, H = box.clientHeight, top = rows.slice(0, W < 500 ? 8 : 12), rest = rows.slice(top.length);
+    // tiny coins are merged so every tile stays readable
+    const items = top.filter(r => r.v >= tot * 0.012); const other = rows.slice(items.length);
+    if (other.length) items.push({sym:'', other:other.length, L:other.reduce((a, b) => a + b.L, 0), S:other.reduce((a, b) => a + b.S, 0), v:other.reduce((a, b) => a + b.v, 0)});
+    // lay out on a softened scale so smaller coins stay readable; labels show the true values
+    box.innerHTML = squarify(items.map(t => ({...t, v:Math.pow(t.v, 0.7), val:t.v})), 0, 0, W, H).map(t => {
+      const share = t.val ? t.L / t.val : 0.5, k = Math.abs(share - 0.5) * 2;
+      const bg = t.other ? 'var(--panel2)' : share >= 0.5 ? `rgba(255,127,127,${0.16 + 0.34 * k})` : `rgba(176,140,255,${0.16 + 0.34 * k})`;
+      const fs = Math.max(11, Math.min(30, Math.sqrt(t.w * t.h) / 5.5)), roomy = t.w > 58 && t.h > 44, tiny = t.w < 34 || t.h < 22;
+      const name = t.other ? `+${t.other} more` : lqName(t.sym);
+      return `<button type="button" class="ttile" ${M[t.sym] ? `data-sym="${t.sym}"` : 'tabindex="-1"'} title="${esc(name)}: ${compact(t.val)} · longs ${compact(t.L)} · shorts ${compact(t.S)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${bg};--fs:${fs}px">
+        ${tiny ? '' : `<b>${esc(name)}</b>${roomy ? `<span class="num">${compact(t.val)}</span>${t.w > 110 && t.h > 80 && !t.other ? `<small>${Math.round(share * 100)}% longs</small>` : ''}` : ''}`}</button>`;
+    }).join('');
+  }
+  const covH = (now - liqCover) / 36e5;
+  $('lqFoot').innerHTML = `${list.length.toLocaleString('en-US')} liquidations across ${by.size} markets${big ? ` · largest: ${esc(lqName(big.sym))} ${big.long ? 'long' : 'short'} ${compact(big.usd)}, ${agoTxt(big.ts)}` : ''}. Bigger tile, more liquidated; <span class="down">red</span> means mostly longs, <span class="lav">purple</span> mostly shorts. Tap a tile to open that market.${covH * 36e5 < lqWin - 6e5 ? ` <span class="warn">Only ${covH.toFixed(1)}h of history loaded so far.</span>` : ''}<br>Bitget only, so totals are smaller than all-exchange trackers such as CoinGlass.`;
+}
+$('lqTree').addEventListener('click', e => { const t = e.target.closest('[data-sym]'); if (t) selectMarket(t.dataset.sym, true); });
+new ResizeObserver(() => renderLiqs()).observe($('lqTree'));
+
 
 /* ---------- watched wallets ---------- */
 let wallets = store.get('md.wallets', [

@@ -8,7 +8,7 @@ async function shoot(w, h, name){
   const t0 = Date.now();
   await pg.goto('https://rupanidakshu123-max.github.io/market-desk/?t=' + Date.now(), {waitUntil:'domcontentloaded'});
   const firstPrice = await pg.waitForFunction(() => document.getElementById('dPx')?.textContent.includes('$'), null, {timeout:30000}).then(() => Date.now() - t0).catch(() => 'never');
-  await pg.waitForTimeout(40000);
+  await pg.waitForTimeout(75000);
   const info = await pg.evaluate(() => {
     const M = window.__md.M, all = Object.values(M);
     const sec = [...document.querySelectorAll('section, details')].map(s => ({id:s.id, h:Math.round(s.getBoundingClientRect().height)}));
@@ -19,6 +19,8 @@ async function shoot(w, h, name){
       rr:all.map(m => m.setups.day && m.setups.day.rr).filter(Boolean).map(x => +x.toFixed(1)),
       news:document.getElementById('newsUpdated')?.textContent, newsTop:[...document.querySelectorAll('#newsW li')].slice(0,6).map(li=>li.innerText.replace(/\n/g,' — ').slice(0,90)),
       cal:document.getElementById('calBox')?.innerText.slice(0,300), pos:document.getElementById('posBody')?.innerText.replace(/\s+/g,' '), prints:document.querySelectorAll('#printsBody tr').length,
+      lq:[document.getElementById('lqTotal')?.innerText, document.getElementById('lqTotLbl')?.innerText, document.querySelector('.lqsplit')?.innerText.replace(/\s+/g,' '), document.getElementById('lqTree')?.innerText.replace(/\s+/g,' ').slice(0,200), document.getElementById('lqFoot')?.innerText.slice(0,160)],
+      tfs:['scalp','s5','day','h1','swing','position','week'].map(k=>k+':'+all.filter(m=>m.setups[k]).length+'/'+all.filter(m=>m.setups[k]&&m.setups[k].side!=='Wait').length+'/'+all.filter(m=>(m.bars[k]||[]).length>=60).length).join(' '),
       grades:all.map(m => m.setups.day && (m.setups.day.side === 'Wait' ? 'W' : m.setups.day.grade)).join(''), calc:document.getElementById('cOut')?.innerText, meta:document.getElementById('dMeta')?.innerText, insiders:document.getElementById('insiderBox')?.innerText.slice(0, 160),
       chain:document.getElementById('chainBody')?.innerText.slice(0, 160), wallets:document.getElementById('walletBody')?.innerText.slice(0, 200)};
   });
@@ -26,6 +28,7 @@ async function shoot(w, h, name){
   console.log('REVIEW', name, 'ERRORS', JSON.stringify(errs.slice(0, 12)));
   console.log('REVIEW', name, 'FAILED', JSON.stringify(fails.slice(0, 12)));
   await pg.screenshot({path:`${name}.png`, fullPage:true});
+  const lq = await pg.$('#liqs'); if (lq) await lq.screenshot({path:`${name}-liqs.png`});
   await pg.close();
 }
 await shoot(1280, 900, 'desk');
