@@ -1,26 +1,31 @@
 import { chromium } from 'playwright';
 const b = await chromium.launch();
-const pg = await b.newPage({viewport:{width:1280, height:900}});
-const errs = []; pg.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
-await pg.goto('https://rupanidakshu123-max.github.io/market-desk/?t=' + Date.now(), {waitUntil:'domcontentloaded'});
-await pg.waitForTimeout(45000);
-const r = await pg.evaluate(() => ({
-  version: document.querySelector('.footmeta')?.textContent.slice(0, 40),
-  status: document.getElementById('bgStatus')?.textContent,
-  priced: Object.values(window.__md.M).filter(m => m.tick).length,
-  hmInfo: document.getElementById('hmInfo')?.textContent,
-  liqNote: document.getElementById('liqNote')?.textContent,
-  liqCards: document.getElementById('liqCards')?.innerText.replace(/\n/g, ' | ').slice(0, 700),
-  liqRows: document.querySelectorAll('#liqBody tr').length,
-  liqTop: [...document.querySelectorAll('#liqBody tr')].slice(0, 4).map(tr => tr.innerText.replace(/\s+/g, ' ')),
-  detailTitle: document.getElementById('bgTitle')?.textContent
-}));
-console.log('E2E', JSON.stringify(r));
-for (const s of ['ETHUSDT','SOXLUSDT']) { await pg.click(`#hmTabs button[data-s="${s}"]`); await pg.waitForTimeout(2500); console.log('E2E HM', s, await pg.innerText('#hmInfo')); }
-await pg.click('#hmTabs button[data-s="BTCUSDT"]'); await pg.waitForTimeout(1500);
-await pg.screenshot({path:'top.png'});
-await (await pg.$('#liquidity')).screenshot({path:'hm.png'});
-await (await pg.$('#liqs')).screenshot({path:'lq.png'});
-const m = await b.newPage({viewport:{width:390, height:900}}); await m.goto('https://rupanidakshu123-max.github.io/market-desk/?t=' + Date.now()); await m.waitForTimeout(20000); await m.screenshot({path:'mobile.png'});
-console.log('E2E ERRORS', JSON.stringify(errs.slice(0, 10)));
+async function shoot(w, h, name){
+  const pg = await b.newPage({viewport:{width:w, height:h}});
+  const errs = [], fails = [];
+  pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
+  pg.on('requestfailed', r => fails.push(r.url().slice(0, 120) + ' ' + (r.failure() || {}).errorText));
+  const t0 = Date.now();
+  await pg.goto('https://rupanidakshu123-max.github.io/market-desk/?t=' + Date.now(), {waitUntil:'domcontentloaded'});
+  const firstPrice = await pg.waitForFunction(() => document.getElementById('dPx')?.textContent.includes('$'), null, {timeout:30000}).then(() => Date.now() - t0).catch(() => 'never');
+  await pg.waitForTimeout(40000);
+  const info = await pg.evaluate(() => {
+    const M = window.__md.M, all = Object.values(M);
+    const sec = [...document.querySelectorAll('section, details')].map(s => ({id:s.id, h:Math.round(s.getBoundingClientRect().height)}));
+    return {docH:document.documentElement.scrollHeight, sections:sec,
+      empty:[...document.querySelectorAll('.empty')].map(e => e.textContent.slice(0, 80)),
+      setupsAll:all.filter(m => ['scalp','day','swing','position'].every(k => m.setups[k])).length,
+      waits:all.filter(m => m.setups.day && m.setups.day.side === 'Wait').length, longs:all.filter(m => m.setups.day && m.setups.day.side === 'Long').length, shorts:all.filter(m => m.setups.day && m.setups.day.side === 'Short').length,
+      rr:all.map(m => m.setups.day && m.setups.day.rr).filter(Boolean).map(x => +x.toFixed(1)),
+      news:document.getElementById('newsUpdated')?.textContent, insiders:document.getElementById('insiderBox')?.innerText.slice(0, 160),
+      chain:document.getElementById('chainBody')?.innerText.slice(0, 160), wallets:document.getElementById('walletBody')?.innerText.slice(0, 200)};
+  });
+  console.log('REVIEW', name, 'firstPriceMs', firstPrice, JSON.stringify(info));
+  console.log('REVIEW', name, 'ERRORS', JSON.stringify(errs.slice(0, 12)));
+  console.log('REVIEW', name, 'FAILED', JSON.stringify(fails.slice(0, 12)));
+  await pg.screenshot({path:`${name}.png`, fullPage:true});
+  await pg.close();
+}
+await shoot(1280, 900, 'desk');
+await shoot(390, 844, 'phone');
 await b.close();
