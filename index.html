@@ -104,24 +104,60 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .scan td{vertical-align:middle}.tfdots{white-space:nowrap}.tfdot{font-style:normal;margin-right:5px;font-size:12px}
 select{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:4px 8px}
 @media(max-width:700px){.bar{position:static}}
+
+/* ---- polish ---- */
+:root{--bg:#0a0c0b;--panel:#111514;--panel2:#171c1a;--line:#222826;--lav:#b08cff}
+body{font-size:15px;-webkit-font-smoothing:antialiased}
+.lav{color:var(--lav)}
+.bar{background:rgba(10,12,11,.92);backdrop-filter:blur(10px)}
+.bar .wrap{gap:10px 16px;padding-block:10px}
+.brand{font-size:19px;letter-spacing:-.01em}
+.nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
+.nav a{color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:999px;font-size:14px;white-space:nowrap}
+.nav a:hover{color:var(--ink);background:var(--panel2)}
+button.ghost{background:transparent}
+button.small{min-height:32px;padding:2px 10px;font-size:12px}
+.bgstrip{background:var(--bg);gap:22px;padding:10px max(2.5vw,12px);border-bottom:1px solid var(--line)}
+.bgstrip .sitem{cursor:pointer}
+.band{padding:30px 0}
+.band + .band{border-top:1px solid var(--line)}
+.sec-head{align-items:flex-end;gap:12px 18px;margin-bottom:14px}
+.sec-head h2{font-size:24px;letter-spacing:-.01em}
+.sub{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:70ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.tabs button{border-radius:999px}
+.tabs button[aria-pressed=true]{box-shadow:none}
+.pill{border-radius:999px}
+th{font-weight:500;color:var(--muted)}
+td,th{border-bottom-color:var(--line)}
+.scan tbody tr:last-child td{border-bottom:0}
+.price{letter-spacing:-.01em}
+.ticket div{border:1px solid var(--line);background:var(--panel2);border-radius:10px}
+.hmbox{position:relative;height:clamp(320px,52vh,520px)}.hmbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.lqgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.lqbar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--panel2);margin:10px 0 8px}.lqbar i{display:block;height:100%}.lqbar .dn{background:var(--down)}.lqbar .upb{background:var(--lav)}
+table.mini{font-size:13px}table.mini td{padding:4px 2px;border:0}
+.footmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+@media(max-width:700px){.band{padding:22px 0}.sec-head h2{font-size:21px}.bar .wrap{padding-block:8px}.nav{order:3;width:100%}}
+.bgstrip .sitem{flex:none}
+.lqgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.lqrow{display:grid;grid-template-columns:3.2em 1fr 1fr;gap:6px;font-size:14px;padding:3px 0;text-align:right}.lqrow>:first-child{text-align:left}
+.lqrow.head{font-size:12px;padding-bottom:0}
+.feed thead th{position:sticky;top:0;background:var(--panel);z-index:1}
+@media(max-width:700px){#openSettings{min-height:36px;padding:4px 10px;font-size:13px}}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:22px 0 40px}
 @media(max-width:600px){.gauge{height:380px}.hide-s{display:none}table{font-size:13px}}
 </style>
 </head>
 <body>
 
-<div class="bar"><div class="wrap">
+<header class="bar"><div class="wrap">
   <div class="brand">Market<b>Desk</b></div>
-  <span class="chip muted" title="If this isn't the newest version, close the page fully and reopen it">Version Nov 28 · 5:45 pm</span>
-  <span class="chip"><span class="dot" id="mktDot"></span><span id="mktStatus">US market —</span></span>
-  <span class="chip"><span class="dot on"></span>Crypto 24/7</span>
-  <span class="chip num" id="clock">—</span>
+  <nav class="nav" aria-label="Sections"><a href="#pulse">Setups</a><a href="#liquidity">Liquidity</a><a href="#liqs">Liquidations</a><a href="#whales">Whales</a><a href="#news">News</a><a href="#guide">Guide</a></nav>
   <span class="sp"></span>
-  <span class="chip num" title="Computed analysis refreshes every 60 s; charts and quotes stream live">Next refresh <b id="countdown">60</b>s</span>
-  <button id="refreshNow" type="button">Refresh now</button>
-  <button id="openSettings" type="button">Keys &amp; wallets</button>
-</div></div>
-
+  <span class="chip"><span class="dot" id="mktDot"></span><span id="mktStatus">US market —</span></span>
+  <button id="openSettings" type="button" class="ghost">Keys &amp; wallets</button>
+</div></header>
 <div class="bgstrip" id="bgStrip" aria-label="Bitget live prices"></div>
 
 <main class="wrap">
@@ -148,6 +184,22 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
   <div style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><span class="muted" style="font-size:13px">Sort</span><select id="sortSel" aria-label="Sort"><option value="strength">Strongest setups first</option><option value="list">By market</option></select></div>
   <div class="card scroll" style="padding:4px 8px"><table class="scan"><thead><tr><th>Market</th><th class="r">Price · 24h</th><th>Setup</th><th class="r hide-s">Entry</th><th class="r hide-s">Stop</th><th class="r hide-s">Target 1</th><th class="r">R:R</th><th title="Scalp, day, swing, position">All TFs</th></tr></thead><tbody id="scanBody"></tbody></table></div>
   <p class="muted" style="font-size:13px;margin:10px 0 0">Everything here comes from Bitget USDT-M futures: live ticks over Bitget's stream, candles from Bitget's API. Setups use EMA 20/50, RSI 14, MACD 12/26/9, Bollinger %B, ATR 14 and swing levels, and recalculate every 1.5s. The dots show scalp, day, swing and position (▲ long, ▼ short, • wait). Stock and index futures trade 24/7 on Bitget. When the US market is closed they can drift and then gap at the open. These are mechanical rules, not predictions.</p>
+</section>
+
+<section class="band" id="liquidity">
+  <div class="sec-head"><div><h2>Liquidity heatmap</h2><p class="sub">Resting limit orders in Bitget's futures order book, sampled every 4 seconds. Bright bands are walls that often act as support or resistance.</p></div><div class="tabs" id="hmTabs" style="margin:0"></div></div>
+  <div class="card" style="padding:10px">
+    <div class="hmbox"><canvas id="hmCanvas" role="img" aria-label="Order book liquidity heatmap over time with the price line"></canvas></div>
+    <p class="muted num" id="hmInfo" style="font-size:12px;margin:8px 2px 0;white-space:normal"></p>
+    <p class="muted" style="font-size:12px;margin:4px 2px 0">White line: price. Right side: the book right now (<span class="up">bids</span> / <span class="down">asks</span>). Dots: liquidations (<span class="down">longs</span> / <span class="lav">shorts</span>). The map builds up while this page is open.</p>
+  </div>
+</section>
+
+<section class="band" id="liqs">
+  <div class="sec-head"><div><h2>Liquidations</h2><p class="sub">Forced closes on Bitget USDT-M futures: a live stream, plus Bitget's history, re-checked every 30 seconds.</p></div></div>
+  <p class="warn" id="liqNote" style="font-size:12px;margin:0 0 8px"></p>
+  <div class="grid lqgrid" id="liqCards"></div>
+  <div class="card scroll feed" style="margin-top:14px;padding:4px 8px;max-height:460px"><table><thead><tr><th>Time</th><th>Market</th><th>Side</th><th class="r">Price</th><th class="r">Value</th></tr></thead><tbody id="liqBody"></tbody></table></div>
 </section>
 
 
@@ -180,8 +232,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
   <div class="sec-head"><h2>Whale &amp; insider tracker</h2><span class="muted" id="flowSummary">—</span></div>
   <div class="grid g2">
     <div class="card">
-      <h3>Big crypto prints (Bitget, live)</h3>
-      <p class="muted" style="font-size:13px;margin:4px 0 8px">Single spot trades of at least $100k (BTC, ETH) or $50k (SOL), the moment they print. Side shows the aggressor: who crossed the spread.</p>
+      <h3>Big trades (Bitget futures, live)</h3>
+      <p class="muted" style="font-size:13px;margin:4px 0 8px">Single futures trades of at least $100k (BTC, ETH, gold) or $50k (SOL, SOXL, NVDA, QQQ), the moment they print. Side shows the aggressor: who crossed the spread.</p>
       <div class="feed scroll"><table><thead><tr><th>Time</th><th>Asset</th><th>Side</th><th class="r">Size</th><th class="r">Value</th></tr></thead><tbody id="printsBody"></tbody></table></div>
     </div>
     <div class="card">
@@ -220,8 +272,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 
 </main>
 
-<footer><div class="wrap">
-  Data: Bitget USDT-M futures (live prices, candles, trades for crypto, stocks, indices and macro), news from Bitget, Cointelegraph and CNBC, TradingView embeds only for the Nasdaq-100 heatmap and economic calendar, mempool.space (Bitcoin on-chain), Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
+<footer><div class="wrap"><p class="footmeta"><span>Version Nov 28 · 6:30 pm</span> · <span class="num" id="clock">—</span> · Panels refresh in <b id="countdown">60</b>s <button id="refreshNow" type="button" class="ghost small">Refresh now</button></p>
+  Data: Bitget USDT-M futures (live prices, candles, order book, liquidations and trades for crypto, stocks, indices and macro), news from Bitget, Cointelegraph and CNBC, TradingView embeds only for the Nasdaq-100 heatmap and economic calendar, mempool.space (Bitcoin on-chain), Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
 </div></footer>
 
 <button type="button" class="chatfab" id="chatOpen">Ask AI</button>
@@ -788,6 +840,145 @@ new ResizeObserver(drawBG).observe($('bgCanvas').parentElement);
 renderControls(); renderDetail(); renderScanner();
 connect();
 loadHistory();
+
+/* ---------- liquidity heatmap (Bitget futures order book, sampled every 4s) ---------- */
+const HM_SYMS = ['BTCUSDT','ETHUSDT','SOLUSDT','SOXXUSDT','SOXLUSDT'];
+const HM = {}; HM_SYMS.forEach(s => HM[s] = {prec:null, samples:[], err:''});
+let hmSel = store.get('md.hm', 'BTCUSDT'); if (!HM[hmSel]) hmSel = 'BTCUSDT';
+const depthUrl = (s, p) => `https://api.bitget.com/api/v2/mix/market/merge-depth?symbol=${s}&productType=usdt-futures&precision=${p}&limit=max`;
+async function pickPrecision(s){
+  // the finest grouping whose 100 levels a side still cover about ±1.25% of price
+  for (const p of ['scale0','scale1','scale2','scale3']) {
+    try {
+      const j = await getJSON(depthUrl(s, p)), d = j.data; if (!d || !d.asks || !d.asks.length || !d.bids.length) continue;
+      const mid = (+d.asks[0][0] + +d.bids[0][0]) / 2, span = (+d.asks[d.asks.length-1][0] - +d.bids[d.bids.length-1][0]) / mid;
+      if (span >= 0.025 || p === 'scale3') return p;
+    } catch (e) {}
+  }
+  return 'scale0';
+}
+async function sampleDepth(s){
+  const h = HM[s];
+  try {
+    if (!h.prec) h.prec = await pickPrecision(s);
+    const j = await getJSON(depthUrl(s, h.prec)); if (j.code !== '00000') throw new Error(j.msg || 'error');
+    const d = j.data, bids = d.bids.map(x => [+x[0], +x[1]]), asks = d.asks.map(x => [+x[0], +x[1]]);
+    const mid = (asks[0][0] + bids[0][0]) / 2, last = M[s] && M[s].tick ? M[s].tick.last : mid;
+    h.samples.push({t:Date.now(), mid, last, bids, asks}); if (h.samples.length > 450) h.samples.shift();
+    h.err = '';
+  } catch (e) { h.err = e.message || 'failed'; }
+}
+let hmBusy = false;
+async function hmCycle(){
+  if (hmBusy || document.hidden) return; hmBusy = true;
+  await sampleDepth(hmSel);
+  for (const s of HM_SYMS) if (s !== hmSel) { await sampleDepth(s); await new Promise(r => setTimeout(r, 120)); }
+  hmBusy = false; drawHM();
+}
+setInterval(hmCycle, 4000); hmCycle();
+$('hmTabs').innerHTML = HM_SYMS.map(s => `<button type="button" data-s="${s}" aria-pressed="${s === hmSel}">${M[s].label}</button>`).join('');
+$('hmTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; hmSel = b.dataset.s; store.set('md.hm', hmSel); for (const x of $('hmTabs').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b)); drawHM(); sampleDepth(hmSel).then(drawHM); });
+// colour ramp: background → deep blue → teal → mint → yellow → white
+const LUT = (() => { const stops = [[0,[17,21,20]],[0.25,[24,60,110]],[0.5,[20,150,150]],[0.7,[120,230,170]],[0.88,[245,220,90]],[1,[255,255,240]]]; const out = [];
+  for (let i = 0; i < 256; i++) { const v = i / 255; let k = 0; while (k < stops.length - 2 && v > stops[k+1][0]) k++; const [a, ca] = stops[k], [b, cb] = stops[k+1], f = (v - a) / (b - a); out.push(ca.map((c, j) => Math.round(c + (cb[j] - c) * f))); } return out; })();
+let hmRaf = 0; function drawHM(){ cancelAnimationFrame(hmRaf); hmRaf = requestAnimationFrame(paintHM); }
+function paintHM(){
+  const cv = $('hmCanvas'), box = cv.parentElement, W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  const dpr = window.devicePixelRatio || 1; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement), MUT = css.getPropertyValue('--muted').trim(), UP = css.getPropertyValue('--up').trim(), DN = css.getPropertyValue('--down').trim(), LINE = css.getPropertyValue('--line').trim();
+  const h = HM[hmSel], m = M[hmSel], S = h.samples, F = v => fmtP(m, v);
+  g.font = '11px Inter, system-ui, sans-serif';
+  if (!S.length) { g.fillStyle = MUT; g.fillText(h.err ? `Couldn't load Bitget's order book (${h.err}). Retrying…` : 'Loading Bitget order book…', 12, 24); return; }
+  const axisW = 74, profW = Math.min(90, Math.round(W * 0.18)), timeH = 18, plotW = W - axisW - profW, plotH = H - timeH;
+  const cur = S[S.length - 1];
+  const lo = cur.bids[cur.bids.length - 1][0], hi = cur.asks[cur.asks.length - 1][0];
+  const rows = Math.max(40, Math.floor(plotH / 3)), bin = (hi - lo) / rows;
+  const cols = Math.min(S.length, Math.floor(plotW / 2)), vis = S.slice(-cols), cw = plotW / Math.max(cols, 1);
+  const grid = new Float32Array(cols * rows);
+  vis.forEach((s, c) => { for (const [p, q] of s.bids.concat(s.asks)) { const r = Math.floor((hi - p) / bin); if (r >= 0 && r < rows) grid[c * rows + r] += p * q; } });
+  const vals = Array.from(grid).filter(v => v > 0).sort((a, b) => a - b), cap = vals.length ? vals[Math.floor(vals.length * 0.985)] : 1;
+  const img = g.createImageData(cols, rows);
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) { const v = grid[c * rows + r], k = v > 0 ? Math.min(255, Math.round(Math.sqrt(Math.min(1, v / cap)) * 255)) : 0, o = (r * cols + c) * 4, col = LUT[k]; img.data[o] = col[0]; img.data[o+1] = col[1]; img.data[o+2] = col[2]; img.data[o+3] = 255; }
+  const off = document.createElement('canvas'); off.width = cols; off.height = rows; off.getContext('2d').putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, cols * cw, plotH);
+  const y = p => (hi - p) / (hi - lo) * plotH;
+  // price path
+  g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath(); vis.forEach((s, c) => { const yy = y(s.last), xx = c * cw + cw / 2; c ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }); g.stroke(); g.lineWidth = 1;
+  // liquidations on the map
+  const t0 = vis[0].t, t1 = vis[vis.length - 1].t;
+  for (const l of LIQ.values()) { if (l.sym !== hmSel || l.ts < t0 || l.ts > t1 + 4000 || l.price < lo || l.price > hi) continue; const xx = (l.ts - t0) / Math.max(1, t1 - t0) * (cols - 1) * cw + cw / 2, rr = Math.max(3, Math.min(10, Math.sqrt(l.usd / 2000))); g.fillStyle = l.long ? 'rgba(255,127,127,.9)' : 'rgba(176,140,255,.9)'; g.beginPath(); g.arc(xx, y(l.price), rr, 0, 7); g.fill(); }
+  // current book profile
+  const prof = new Float32Array(rows); for (const [p, q] of cur.bids.concat(cur.asks)) { const r = Math.floor((hi - p) / bin); if (r >= 0 && r < rows) prof[r] += p * q; }
+  const pmax = Math.max(...prof) || 1, px0 = plotW + 2, rh = plotH / rows;
+  for (let r = 0; r < rows; r++) { if (!prof[r]) continue; const p = hi - (r + 0.5) * bin; g.fillStyle = p < cur.mid ? UP + 'aa' : DN + 'aa'; g.fillRect(px0, r * rh, prof[r] / pmax * (profW - 6), Math.max(1, rh - 0.5)); }
+  // axes
+  g.strokeStyle = LINE; g.beginPath(); g.moveTo(plotW + profW + 0.5, 0); g.lineTo(plotW + profW + 0.5, plotH); g.stroke();
+  g.fillStyle = MUT; g.textAlign = 'left';
+  for (let k = 0; k <= 6; k++) { const p = lo + (hi - lo) * k / 6, yy = y(p); g.fillText(F(p), plotW + profW + 6, Math.min(plotH - 2, Math.max(10, yy + 4))); }
+  const ly = y(cur.last); g.fillStyle = '#ffffff'; g.fillRect(plotW + profW + 1, ly - 9, axisW - 2, 18); g.fillStyle = '#08110c'; g.font = '600 11px Inter, system-ui, sans-serif'; g.fillText(F(cur.last), plotW + profW + 5, ly + 4); g.font = '11px Inter, system-ui, sans-serif';
+  g.fillStyle = MUT; g.textAlign = 'center';
+  const mins = Math.round((t1 - t0) / 60000); g.fillText(mins ? `${mins} min ago` : 'just started', 40, H - 4); g.fillText('now', plotW - 14, H - 4); g.textAlign = 'left';
+  // walls
+  const wall = arr => arr.reduce((a, b) => b[0] * b[1] > a[0] * a[1] ? b : a);
+  const bw = wall(cur.bids), aw = wall(cur.asks);
+  $('hmInfo').innerHTML = `<span class="up">Biggest bid wall ${esc(F(bw[0]))} · ${compact(bw[0] * bw[1])}</span> · <span class="down">Biggest ask wall ${esc(F(aw[0]))} · ${compact(aw[0] * aw[1])}</span> · ${vis.length} snapshots, every 4s`;
+}
+new ResizeObserver(drawHM).observe($('hmCanvas').parentElement);
+
+/* ---------- liquidations (Bitget futures: live stream + 3-day history) ---------- */
+const LQ_SYMS = HM_SYMS;
+const LIQ = new Map();
+const LIQ_HIST = s => `https://api.bitget.com/api/v3/market/liquidations?category=USDT-FUTURES&symbol=${s}&limit=100`;
+const liqSince = {};
+function addLiq(x){
+  const sym = x.symbol || x.instId || x.s; if (!LQ_SYMS.includes(sym)) return;
+  const price = +(x.price || x.px), amount = +(x.amount || x.size || x.sz), ts = +(x.ts || x.time || Date.now()); if (!price || !amount) return;
+  const key = sym + '|' + ts + '|' + amount + '|' + price; if (LIQ.has(key)) return;
+  // a forced sell closes a long position, a forced buy closes a short
+  LIQ.set(key, {sym, price, amount, ts, usd:price * amount, long:String(x.side).toLowerCase() === 'sell'});
+}
+async function loadLiqs(sym){
+  let cursor = '', oldest = Date.now();
+  for (let page = 0; page < 5; page++) {
+    const j = await getJSON(LIQ_HIST(sym) + (cursor ? '&cursor=' + cursor : '')); if (j.code !== '00000') throw new Error(j.msg || 'error');
+    const list = (j.data && j.data.list) || []; list.forEach(addLiq);
+    if (list.length) oldest = Math.min(oldest, ...list.map(x => +x.ts));
+    if (list.length < 100 || oldest < Date.now() - 864e5 || !(j.data && j.data.cursor)) break;
+    cursor = j.data.cursor; await new Promise(r => setTimeout(r, 300));
+  }
+  liqSince[sym] = Math.min(liqSince[sym] || Infinity, oldest);
+}
+async function refreshLiqs(){ for (const s of LQ_SYMS) { try { await loadLiqs(s); } catch (e) { $('liqNote').textContent = `Couldn't load liquidation history for some markets (${e.message}). Retrying.`; } await new Promise(r => setTimeout(r, 250)); } renderLiqs(); drawHM(); }
+refreshLiqs(); setInterval(() => { if (!document.hidden) refreshLiqs(); }, 30000);
+(function liqStream(){
+  let w; try { w = new WebSocket('wss://ws.bitget.com/v3/ws/public'); } catch (e) { return; }
+  let p;
+  w.onopen = () => { w.send(JSON.stringify({op:'subscribe', args:[{instType:'usdt-futures', topic:'liquidation'}]})); p = setInterval(() => { if (w.readyState === 1) w.send('ping'); }, 25000); };
+  w.onmessage = e => { if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch (_) { return; } if (Array.isArray(m.data)) { const n = LIQ.size; m.data.forEach(addLiq); if (LIQ.size !== n) { renderLiqs(); drawHM(); } } };
+  w.onclose = () => { clearInterval(p); setTimeout(liqStream, 5000); };
+})();
+function renderLiqs(){
+  const now = Date.now(), all = [...LIQ.values()];
+  $('liqCards').innerHTML = LQ_SYMS.map(s => {
+    const m = M[s], mine = all.filter(l => l.sym === s);
+    const sum = (ms, long) => mine.filter(l => l.ts >= now - ms && l.long === long).reduce((a, l) => a + l.usd, 0);
+    const L1 = sum(36e5, true), S1 = sum(36e5, false), L24 = sum(864e5, true), S24 = sum(864e5, false), tot = L24 + S24 || 1;
+    const big = mine.filter(l => l.ts >= now - 864e5).sort((a, b) => b.usd - a.usd)[0];
+    const partial = liqSince[s] && liqSince[s] > now - 864e5 + 6e5;
+    return `<div class="card lq" data-s="${s}">
+      <div class="coin-head"><h3>${esc(m.label)}</h3><span class="muted" style="font-size:12px">${m.tick ? esc(fmtP(m, m.tick.last)) : ''}</span></div>
+      <div class="lqbar" title="Share of the last 24h: longs liquidated vs shorts"><i class="dn" style="width:${(L24 / tot * 100).toFixed(1)}%"></i><i class="upb" style="width:${(S24 / tot * 100).toFixed(1)}%"></i></div>
+      <div class="lqrow head"><span></span><span class="down">Longs</span><span class="lav">Shorts</span></div>
+      <div class="lqrow"><span class="muted">1h</span><b class="num">${compact(L1)}</b><b class="num">${compact(S1)}</b></div>
+      <div class="lqrow"><span class="muted">24h${partial ? '*' : ''}</span><b class="num">${compact(L24)}</b><b class="num">${compact(S24)}</b></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">${big ? `Largest: ${big.long ? 'long' : 'short'} ${compact(big.usd)} at ${esc(fmtP(m, big.price))}, ${agoTxt(big.ts)}` : 'No liquidations in the last 24h.'}${partial ? `<br>*only covers ${Math.round((now - liqSince[s]) / 36e5)}h. Bitget returned its most recent records only.` : ''}</p></div>`;
+  }).join('');
+  const recent = all.sort((a, b) => b.ts - a.ts).slice(0, 25);
+  $('liqBody').innerHTML = recent.length ? recent.map(l => `<tr><td class="num">${new Date(l.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}<div class="muted" style="font-size:11px">${agoTxt(l.ts)}</div></td><td><b>${esc(M[l.sym].label)}</b></td><td class="${l.long ? 'down' : 'lav'}">${l.long ? 'Long liquidated' : 'Short liquidated'}</td><td class="r num">${esc(fmtP(M[l.sym], l.price))}</td><td class="r num">${compact(l.usd)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No liquidations yet.</td></tr>';
+}
+setInterval(renderLiqs, 15000);
 
 /* ---------- BTC on-chain ---------- */
 const chain = new Map();
