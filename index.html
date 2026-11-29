@@ -272,7 +272,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 
 </main>
 
-<footer><div class="wrap"><p class="footmeta"><span>Version Nov 28 · 6:30 pm</span> · <span class="num" id="clock">—</span> · Panels refresh in <b id="countdown">60</b>s <button id="refreshNow" type="button" class="ghost small">Refresh now</button></p>
+<footer><div class="wrap"><p class="footmeta"><span>Version Nov 28 · 7:15 pm</span> · <span class="num" id="clock">—</span> · Panels refresh in <b id="countdown">60</b>s <button id="refreshNow" type="button" class="ghost small">Refresh now</button></p>
   Data: Bitget USDT-M futures (live prices, candles, order book, liquidations and trades for crypto, stocks, indices and macro), news from Bitget, Cointelegraph and CNBC, TradingView embeds only for the Nasdaq-100 heatmap and economic calendar, mempool.space (Bitcoin on-chain), Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
 </div></footer>
 
@@ -904,7 +904,8 @@ function paintHM(){
   g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, cols * cw, plotH);
   const y = p => (hi - p) / (hi - lo) * plotH;
   // price path
-  g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath(); vis.forEach((s, c) => { const yy = y(s.last), xx = c * cw + cw / 2; c ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }); g.stroke(); g.lineWidth = 1;
+  const pricePath = () => { g.beginPath(); vis.forEach((s, c) => { const yy = y(s.last), xx = c * cw + cw / 2; c ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }); g.stroke(); };
+  g.strokeStyle = 'rgba(0,0,0,.85)'; g.lineWidth = 4.5; pricePath(); g.strokeStyle = '#ffffff'; g.lineWidth = 1.8; pricePath(); g.lineWidth = 1;
   // liquidations on the map
   const t0 = vis[0].t, t1 = vis[vis.length - 1].t;
   for (const l of LIQ.values()) { if (l.sym !== hmSel || l.ts < t0 || l.ts > t1 + 4000 || l.price < lo || l.price > hi) continue; const xx = (l.ts - t0) / Math.max(1, t1 - t0) * (cols - 1) * cw + cw / 2, rr = Math.max(3, Math.min(10, Math.sqrt(l.usd / 2000))); g.fillStyle = l.long ? 'rgba(255,127,127,.9)' : 'rgba(176,140,255,.9)'; g.beginPath(); g.arc(xx, y(l.price), rr, 0, 7); g.fill(); }
