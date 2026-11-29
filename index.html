@@ -1218,7 +1218,7 @@ async function loadLiqs(sym){
   let cursor = '', oldest = Date.now(), complete = true;
   for (let page = 0; page < 5; page++) {
     const j = await getJSON(LIQ_HIST(sym) + (cursor ? '&cursor=' + cursor : '')); if (j.code !== '00000') throw new Error(j.msg || 'error');
-    const list = (j.data && j.data.list) || []; list.forEach(addBitget);
+    const list = (j.data && j.data.list) || []; list.forEach(x => addBitget(x));
     if (list.length) oldest = Math.min(oldest, ...list.map(x => +x.ts));
     if (list.length < 100 || oldest < Date.now() - 864e5 || !(j.data && j.data.cursor)) break;
     if (page === 4) complete = false;
@@ -1236,7 +1236,7 @@ async function loadAllLiqs(){
   let cursor = '', oldest = now, reached = false;
   for (let page = 0; page < 40; page++) {
     const j = await getJSON(LIQ_ALL + (cursor ? '&cursor=' + cursor : '')); if (j.code !== '00000') throw new Error(j.msg || 'error');
-    const list = (j.data && j.data.list) || []; list.forEach(addBitget);
+    const list = (j.data && j.data.list) || []; list.forEach(x => addBitget(x));
     if (list.length) oldest = Math.min(oldest, ...list.map(x => +x.ts));
     if (list.length < 100 || !(j.data && j.data.cursor) || oldest <= target) { reached = true; break; }
     cursor = j.data.cursor; await new Promise(r => setTimeout(r, 250));
