@@ -1203,14 +1203,15 @@ const LIQ = new Map();
 const LQX = {};   // live feed status per exchange
 function addLiq(r){
   if (!r || !(r.usd > 0) || !(r.price > 0) || !isFinite(r.ts)) return false;
-  const key = r.ex + '|' + r.sym + '|' + r.ts + '|' + r.usd.toFixed(2);
+  const key = r.ex === 'Bitget' ? `Bitget|${r.sym}|${r.ts}|${r.long}` : r.ex + '|' + r.sym + '|' + r.ts + '|' + r.usd.toFixed(2);
   if (LIQ.has(key)) return false;
   LIQ.set(key, {...r, coin:coinOf(r.sym)});
   if (LQX[r.ex]) LQX[r.ex].n++;
   return true;
 }
 // Bitget record: a forced sell closes a long position, a forced buy closes a short
-const addBitget = x => { const sym = x.symbol || x.instId || x.s, price = +(x.price || x.px), amount = +(x.amount || x.size || x.sz); return addLiq({ex:'Bitget', sym, price, usd:price * amount, long:String(x.side).toLowerCase() === 'sell', ts:+(x.ts || x.time || Date.now())}); };
+// the REST history gives the amount in coins, the live stream gives it in USDT
+const addBitget = (x, quoted) => { const sym = x.symbol || x.instId || x.s, price = +(x.price || x.px), amount = +(x.amount || x.size || x.sz); return addLiq({ex:'Bitget', sym, price, usd:quoted ? amount : price * amount, long:String(x.side).toLowerCase() === 'sell', ts:+(x.ts || x.time || Date.now())}); };
 const LIQ_HIST = s => `https://api.bitget.com/api/v3/market/liquidations?category=USDT-FUTURES&symbol=${s}&limit=100`;
 const liqSince = {};
 async function loadLiqs(sym){
@@ -1261,7 +1262,7 @@ function wsFeed(ex, url, onOpen, onMsg, ping){
 }
 // Bitget: every USDT-M market
 wsFeed('Bitget', 'wss://ws.bitget.com/v3/ws/public', w => w.send(JSON.stringify({op:'subscribe', args:[{instType:'usdt-futures', topic:'liquidation'}]})),
-  m => { let any = false; if (Array.isArray(m.data)) for (const x of m.data) any = addBitget(x) || any; return any; }, 'ping');
+  m => { let any = false; if (Array.isArray(m.data)) for (const x of m.data) any = addBitget(x, true) || any; return any; }, 'ping');
 // Binance: every USDⓈ-M market (Binance sends at most one liquidation per market per second)
 wsFeed('Binance', 'wss://fstream.binance.com/ws/!forceOrder@arr', () => {},
   m => { const o = m.o; if (!o) return false; const q = +o.z || +o.q, p = +o.ap || +o.p; return addLiq({ex:'Binance', sym:o.s, price:p, usd:p * q, long:o.S === 'SELL', ts:+o.T || Date.now()}); });
