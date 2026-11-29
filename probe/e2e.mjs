@@ -4,6 +4,7 @@ async function shoot(w, h, name){
   const pg = await b.newPage({viewport:{width:w, height:h}});
   const errs = [], fails = [];
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
+  const r429 = {}; pg.on('response', r => { if (r.status() === 429) { const k = r.url().split('?')[0]; r429[k] = (r429[k] || 0) + 1; } });
   pg.on('requestfailed', r => fails.push(r.url().slice(0, 120) + ' ' + (r.failure() || {}).errorText));
   const t0 = Date.now();
   await pg.goto('https://rupanidakshu123-max.github.io/market-desk/?t=' + Date.now(), {waitUntil:'domcontentloaded'});
@@ -26,6 +27,7 @@ async function shoot(w, h, name){
   });
   console.log('REVIEW', name, 'firstPriceMs', firstPrice, JSON.stringify(info));
   console.log('REVIEW', name, 'ERRORS', JSON.stringify(errs.slice(0, 12)));
+  console.log('REVIEW', name, '429', JSON.stringify(r429));
   console.log('REVIEW', name, 'FAILED', JSON.stringify(fails.slice(0, 12)));
   await pg.screenshot({path:`${name}.png`, fullPage:true});
   const lq = await pg.$('#liqs'); if (lq) await lq.screenshot({path:`${name}-liqs.png`});
