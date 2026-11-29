@@ -145,6 +145,23 @@ table.mini{font-size:13px}table.mini td{padding:4px 2px;border:0}
 .lqrow.head{font-size:12px;padding-bottom:0}
 .feed thead th{position:sticky;top:0;background:var(--panel);z-index:1}
 @media(max-width:700px){#openSettings{min-height:36px;padding:4px 10px;font-size:13px}}
+.grade{display:inline-block;min-width:18px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+.grade.gA{background:var(--mint);color:#08110c}.grade.gB{background:#2b4a3a;color:var(--mint)}.grade.gC{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.calc{display:grid;grid-template-columns:repeat(2,minmax(0,160px)) minmax(0,1fr);gap:8px 12px;align-items:end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.calc label{margin:0;font-size:12px}.calc input{width:100%;min-height:40px;margin-top:4px}
+.calcout{font-size:13px;line-height:1.6}
+.mapgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.mapgrp h3{font-size:14px;color:var(--muted);font-weight:500;margin:0 0 8px}
+.tiles{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);text-align:left;color:var(--ink)}
+.tile b{font-size:13px}.tile span{font-size:13px}
+.calday{margin:14px 0 6px;font:600 13px Inter,sans-serif;color:var(--muted)}
+.calrow{display:grid;grid-template-columns:62px 10px minmax(0,1fr);gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.calrow .calfp{grid-column:3;font-size:12px}.calrow.past{opacity:.45}.calrow.next{background:rgba(184,245,208,.06)}
+.imp{width:8px;height:8px;border-radius:50%}.imp.hi{background:var(--down)}.imp.md{background:var(--warn)}
+#guide summary{cursor:pointer;list-style:none}#guide summary::-webkit-details-marker{display:none}
+#guide summary h2::after{content:' +';color:var(--muted)}#guide details[open] summary h2::after{content:' −'}
+@media(max-width:700px){.calc{grid-template-columns:1fr 1fr}.calcout{grid-column:1/-1}}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:22px 0 40px}
 @media(max-width:600px){.gauge{height:380px}.hide-s{display:none}table{font-size:13px}}
 </style>
@@ -153,7 +170,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 
 <header class="bar"><div class="wrap">
   <div class="brand">Market<b>Desk</b></div>
-  <nav class="nav" aria-label="Sections"><a href="#pulse">Setups</a><a href="#liquidity">Liquidity</a><a href="#liqs">Liquidations</a><a href="#whales">Whales</a><a href="#news">News</a><a href="#guide">Guide</a></nav>
+  <nav class="nav" aria-label="Sections"><a href="#pulse">Setups</a><a href="#liquidity">Liquidity</a><a href="#liqs">Liquidations</a><a href="#whales">Whales</a><a href="#map">Map</a><a href="#news">News</a><a href="#guide">Guide</a></nav>
   <span class="sp"></span>
   <span class="chip"><span class="dot" id="mktDot"></span><span id="mktStatus">US market —</span></span>
   <button id="openSettings" type="button" class="ghost">Keys &amp; wallets</button>
@@ -177,6 +194,11 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
     <p class="muted" style="font-size:12px;margin:6px 0 0"><span style="color:#7fd6ff">━</span> EMA 20 · <span class="warn">━</span> EMA 50 · dashed lines are the setup's entry, stop and targets</p>
     <div class="ticket"><div><small>Entry</small><b id="dEntry">—</b></div><div><small>Stop</small><b class="down" id="dStop">—</b></div><div><small>Target 1</small><b class="up" id="dT1">—</b></div><div><small>Target 2</small><b class="up" id="dT2">—</b></div></div>
     <p class="muted" id="dMeta" style="font-size:13px;margin:8px 0 0"></p>
+    <div class="calc" id="calc">
+      <label>Account (USDT)<input id="cAcct" inputmode="decimal" autocomplete="off"></label>
+      <label>Risk per trade (%)<input id="cRisk" inputmode="decimal" autocomplete="off"></label>
+      <div id="cOut" class="calcout"></div>
+    </div>
     <ul class="why" id="dWhy"></ul>
   </article>
   <div class="sec-head" style="margin-bottom:8px"><h3>Scanner: tap any market to open its setup</h3><span class="muted" id="scanCount"></span></div>
@@ -206,11 +228,9 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 
 
 
-<section class="band" id="quotes">
-  <div class="grid g2">
-    <div><h2>Nasdaq-100 heatmap</h2><div class="tall" id="heatW"></div><p class="muted" style="font-size:12px;margin:6px 0 0">Context only: drawn by a TradingView embed with the last US session's moves.</p></div>
-    <div class="card"><h2>VIX (fear index)</h2><p style="font-size:14px">Bitget doesn't list VIX, and the free VIX feeds block websites from showing it. So the top bar shows <b>US 500 vol</b>: how much Bitget's S&amp;P 500 market has actually moved over the last day, annualized. It usually moves with VIX, but it isn't VIX.</p><p style="font-size:14px">Rough guide: under 12% is calm, 12–20% is normal, 20–30% is nervous, above 30% is fear.</p><a href="https://www.tradingview.com/symbols/TVC-VIX/" target="_blank" rel="noopener">See the real VIX on TradingView ↗</a></div>
-  </div>
+<section class="band" id="map">
+  <div class="sec-head"><div><h2>Market map</h2><p class="sub">24h change for every Bitget market on this page. Tap a tile to open its setup.</p></div><div class="chip" title="Realized volatility of Bitget's S&P 500 futures over the last day, annualized. A rough stand-in for VIX, which Bitget doesn't list.">US 500 volatility <b class="num" id="volBig" style="margin-left:6px">—</b> <span class="muted" id="volLbl"></span></div></div>
+  <div id="mapGrid" class="mapgrid"></div>
 </section>
 
 <section class="band" id="news">
@@ -221,9 +241,9 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
       <div class="tall" id="newsW" style="overflow:auto"></div>
     </div>
     <div>
-      <div class="sec-head"><h2>US economic calendar</h2><span class="muted">CPI, FOMC, jobs, PMI</span></div>
-      <div class="tabs"><span class="muted" style="font-size:13px;padding:8px 0">Medium and high-impact events only</span></div>
-      <div class="tall" id="calW"></div>
+      <div class="sec-head"><h2>US economic calendar</h2><span class="muted" id="calUpdated">This week</span></div>
+      <div class="tabs"><button type="button" id="calHigh" aria-pressed="true">High impact</button><button type="button" id="calAll" aria-pressed="false">Medium + high</button></div>
+      <div class="tall card" id="calBox" style="overflow:auto;padding:4px 12px"></div>
     </div>
   </div>
 </section>
@@ -233,13 +253,14 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
   <div class="grid g2">
     <div class="card">
       <h3>Big trades (Bitget futures, live)</h3>
-      <p class="muted" style="font-size:13px;margin:4px 0 8px">Single futures trades of at least $100k (BTC, ETH, gold) or $50k (SOL, SOXL, NVDA, QQQ), the moment they print. Side shows the aggressor: who crossed the spread.</p>
+      <p class="muted" style="font-size:13px;margin:4px 0 8px">Single trades of at least $25k (BTC, ETH, gold) or $10k (SOL, SOXL, SOXX, NVDA, QQQ, US 500), the moment they print. Side shows the aggressor: who crossed the spread.</p>
       <div class="feed scroll"><table><thead><tr><th>Time</th><th>Asset</th><th>Side</th><th class="r">Size</th><th class="r">Value</th></tr></thead><tbody id="printsBody"></tbody></table></div>
     </div>
     <div class="card">
-      <h3>Large BTC transfers on-chain</h3>
-      <p class="muted" style="font-size:13px;margin:4px 0 8px">Mempool transactions moving 10 BTC or more, sampled each minute from mempool.space. Totals include change outputs.</p>
-      <div class="feed scroll"><table><thead><tr><th>Seen</th><th>Tx</th><th class="r">BTC</th><th class="r">USD</th></tr></thead><tbody id="chainBody"></tbody></table></div>
+      <h3>Positioning (Bitget futures)</h3>
+      <p class="muted" style="font-size:13px;margin:4px 0 8px">Open interest, funding, the share of accounts that are long, and buy vs sell market orders over the last hour. Refreshed every 2 minutes.</p>
+      <div class="scroll"><table><thead><tr><th>Market</th><th class="r">Open interest</th><th class="r">Funding</th><th class="r">Accounts long</th><th class="r">Taker buys 1h</th></tr></thead><tbody id="posBody"></tbody></table></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Heavily one-sided accounts or high funding often come before squeezes against the crowd.</p>
     </div>
     <div class="card">
       <h3>Watched wallets</h3>
@@ -256,8 +277,10 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
 </section>
 
 <section class="band guide" id="guide">
-  <h2>Indicator playbook</h2>
-  <div class="grid g3">
+  <details><summary><h2 style="display:inline">Guide: how the setups work, and the indicator playbook</h2></summary>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>How a setup is chosen</h3><p>A trade appears only when there's a clear trend (price and the 20 EMA on the same side of the 50 EMA) with real strength (ADX 18 or higher), and the next timeframe up doesn't disagree. Otherwise it says Wait and tells you why: no trend, weak trend, counter-trend, too extended, or a level too close.</p><p>Entry is at price or a pullback to the 20 EMA. The stop sits beyond the last swing, at least 1 ATR away. Target 1 is the next swing level, and it must pay at least 1.5× the risk.</p></div>
+    <div class="card"><h3>Grades</h3><p><b class="grade gA">A</b> The bigger trend agrees, ADX is 25 or higher, momentum is building, and target 1 pays 2R or more (at least three of these). <b class="grade gB">B</b> Two of the four. <b class="grade gC">C</b> One or none, so treat it as marginal.</p><p>Stock and index futures are capped at B while the US market is closed, because Bitget's weekend prices can gap at the open.</p></div>
     <div class="card"><h3>Trend: EMA 20 / 50 / 200</h3><p>Price above a rising 200 means the bigger trend is up, so favour longs. A 20 above 50 stack confirms it. Intraday traders often swap in 9/21.</p><p>Price far above the 20 EMA is stretched. Better entries usually come on pullbacks to the 20 or 50.</p></div>
     <div class="card"><h3>Momentum: RSI 14</h3><p>Above 70 is overbought and below 30 is oversold. In strong uptrends, though, RSI holds a 40–80 range, so 40 is the dip zone. In downtrends it holds 20–60.</p><p>Divergence is the stronger signal: a new price high on a lower RSI high is an early warning.</p></div>
     <div class="card"><h3>Momentum shift: MACD 12/26/9</h3><p>Watch the histogram's slope, not only the crossover. Rising bars mean momentum is building. Shrinking bars mean it's fading, often before price turns. Crossovers lag, so treat them as confirmation.</p></div>
@@ -268,12 +291,13 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;paddin
     <div class="card"><h3>Crypto specifics</h3><p>Crypto trades 24/7, so weekend and overnight liquidity is thin and wicks run further. BTC often trades in step with the Nasdaq on macro days such as CPI and FOMC. Check the calendar before sizing up.</p></div>
     <div class="card"><h3>Risk rules that keep you in the game</h3><p>Risk 0.5–1% of the account per trade. Know your stop before you enter. Avoid fresh leveraged positions minutes before CPI or FOMC. A gauge that says "Strong buy" is a condition, not a reason. Wait for your setup.</p></div>
   </div>
+  </details>
 </section>
 
 </main>
 
-<footer><div class="wrap"><p class="footmeta"><span>Version Nov 28 · 7:15 pm</span> · <span class="num" id="clock">—</span> · Panels refresh in <b id="countdown">60</b>s <button id="refreshNow" type="button" class="ghost small">Refresh now</button></p>
-  Data: Bitget USDT-M futures (live prices, candles, order book, liquidations and trades for crypto, stocks, indices and macro), news from Bitget, Cointelegraph and CNBC, TradingView embeds only for the Nasdaq-100 heatmap and economic calendar, mempool.space (Bitcoin on-chain), Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
+<footer><div class="wrap"><p class="footmeta"><span>Version Nov 28 · 9:30 pm</span> · <span class="num" id="clock">—</span> · Panels refresh in <b id="countdown">60</b>s <button id="refreshNow" type="button" class="ghost small">Refresh now</button></p>
+  Data: Bitget USDT-M futures (live prices, candles, order book, liquidations and trades for crypto, stocks, indices and macro), news from Bitget, Cointelegraph and CNBC, economic calendar from Forex Factory, Etherscan and Finnhub (optional, your own keys). Educational tool, not financial advice. Leveraged ETFs like SOXL can lose value quickly.
 </div></footer>
 
 <button type="button" class="chatfab" id="chatOpen">Ask AI</button>
@@ -346,12 +370,10 @@ function tv(el, name, cfg){
 }
 const T = {colorTheme:'dark', isTransparent:true, locale:'en'};
 
-tv($('heatW'), 'stock-heatmap', {colorTheme:'dark', isTransparent:true, locale:'en', dataSource:'NASDAQ100', grouping:'sector', blockSize:'market_cap_basic', blockColor:'change', hasTopBar:false, isDataSetEnabled:false, isZoomEnabled:true, hasSymbolTooltip:true, isMonoSize:false, width:'100%', height:'100%', exchanges:[]});
-tv($('calW'), 'events', {...T, width:'100%', height:'100%', importanceFilter:'0,1', countryFilter:'us'});
 
 /* ---------- live news (no TradingView) ---------- */
 const NEWS_SRC = {
-  crypto:[{name:'Cointelegraph', kind:'rss2json', url:'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://cointelegraph.com/rss')}],
+  crypto:[{name:'Cointelegraph', kind:'rss2json', url:'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://cointelegraph.com/rss')}, {name:'CoinDesk', kind:'rss2json', url:'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://www.coindesk.com/arc/outboundfeeds/rss/')}],
   markets:[{name:'CNBC Markets', kind:'rss', url:'https://www.cnbc.com/id/20910258/device/rss/rss.html'}, {name:'CNBC', kind:'rss', url:'https://www.cnbc.com/id/100003114/device/rss/rss.html'}, {name:'MarketWatch', kind:'rss', url:'https://feeds.content.dowjones.io/public/rss/mw_marketpulse'}],
   bitget:[{name:'Bitget', kind:'bitget', url:'https://api.bitget.com/api/v2/public/annoucements?language=en_US'}]
 };
@@ -364,7 +386,9 @@ async function fetchSource(src){
   }
   if (src.kind === 'bitget') {
     const j = await getJSON(src.url); if (j.code !== '00000') throw new Error(j.msg || 'error');
-    return (j.data || []).map(x => ({title:x.annTitle, link:x.annUrl, ts:+x.cTime || +x.annTime || Date.now(), src:'Bitget'}));
+    // keep listings, delistings, futures and stock-perp notices; drop deposit/withdrawal, copy-trading and promo housekeeping
+    const noise = /copy trad|deposit|withdraw|maintenance|campaign|promotion|giveaway|airdrop|launchpool|candybomb|poolx|reward|competition|carnival|word of the day|quiz/i;
+    return (j.data || []).filter(x => !noise.test(x.annTitle || '')).map(x => ({title:x.annTitle, link:x.annUrl, ts:+x.cTime || +x.annTime || Date.now(), src:'Bitget'}));
   }
   const r = await fetch(src.url, {cache:'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status);
   const doc = new DOMParser().parseFromString(await r.text(), 'text/xml');
@@ -427,64 +451,91 @@ function session(){
   $('clock').textContent = `NY ${n.hm} · you ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
 }
 
-/* ---------- indicators & setup engine ---------- */
+/* ---------- indicators & setup engine (v2: trend + strength + structure) ---------- */
 const ema = (a, n) => { const o = new Array(a.length).fill(null); if (a.length < n) return o; const k = 2/(n+1); let e = 0; for (let i = 0; i < n; i++) e += a[i]; e /= n; o[n-1] = e; for (let i = n; i < a.length; i++) { e = a[i]*k + e*(1-k); o[i] = e; } return o; };
 const rsi = (c, n = 14) => { const o = new Array(c.length).fill(null); if (c.length <= n) return o; let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = c[i]-c[i-1]; if (d > 0) g += d; else l -= d; } g /= n; l /= n; o[n] = l === 0 ? 100 : 100 - 100/(1+g/l); for (let i = n+1; i < c.length; i++) { const d = c[i]-c[i-1]; g = (g*(n-1)+Math.max(d,0))/n; l = (l*(n-1)+Math.max(-d,0))/n; o[i] = l === 0 ? 100 : 100 - 100/(1+g/l); } return o; };
 const macdH = c => { const a = ema(c,12), b = ema(c,26); const line = c.map((_,i) => a[i]!=null && b[i]!=null ? a[i]-b[i] : null); const s = line.findIndex(v => v != null); if (s < 0) return line; const sp = ema(line.slice(s), 9); return line.map((v,i) => i < s || sp[i-s] == null ? null : v - sp[i-s]); };
+function adxCalc(h, l, c, n = 14){
+  if (c.length < n * 3) return null;
+  const tr = [], pd = [], md = [];
+  for (let i = 1; i < c.length; i++) { const up = h[i] - h[i-1], dn = l[i-1] - l[i]; pd.push(up > dn && up > 0 ? up : 0); md.push(dn > up && dn > 0 ? dn : 0); tr.push(Math.max(h[i]-l[i], Math.abs(h[i]-c[i-1]), Math.abs(l[i]-c[i-1]))); }
+  let a = 0, p = 0, m = 0; for (let i = 0; i < n; i++) { a += tr[i]; p += pd[i]; m += md[i]; }
+  const dx = []; let pdi = 0, mdi = 0;
+  for (let i = n; i < tr.length; i++) { a = a - a/n + tr[i]; p = p - p/n + pd[i]; m = m - m/n + md[i]; pdi = a ? 100*p/a : 0; mdi = a ? 100*m/a : 0; dx.push(100 * Math.abs(pdi - mdi) / ((pdi + mdi) || 1)); }
+  if (dx.length < n) return null;
+  let x = dx.slice(0, n).reduce((s, v) => s + v, 0) / n; for (let i = n; i < dx.length; i++) x = (x*(n-1) + dx[i]) / n;
+  return {adx:x, pdi, mdi};
+}
 function analyze(bars){
-  if (!bars || bars.length < 55) return null;
+  if (!bars || bars.length < 60) return null;
   const c = bars.map(b => b.c), h = bars.map(b => b.h), l = bars.map(b => b.l), v = bars.map(b => b.v);
   const n = c.length - 1, last = c[n];
-  const e20 = ema(c,20)[n], e50 = ema(c,50)[n], e200 = ema(c,200)[n], r = rsi(c)[n];
-  const mh = macdH(c), hist = mh[n], histPrev = mh[n-1];
+  const e20 = ema(c,20)[n], e50 = ema(c,50)[n], r = rsi(c)[n], mh = macdH(c), hist = mh[n], histPrev = mh[n-1];
   const w = c.slice(-20), mid = w.reduce((x,y)=>x+y,0)/20, sd = Math.sqrt(w.reduce((x,y)=>x+(y-mid)**2,0)/20);
   const pctB = sd ? (last-(mid-2*sd))/(4*sd) : 0.5;
-  // ATR in percent of price, so an old high-priced stretch doesn't inflate it
   const tr = []; for (let i = 1; i <= n; i++) tr.push(Math.max(h[i]-l[i], Math.abs(h[i]-c[i-1]), Math.abs(l[i]-c[i-1])) / c[i-1]);
-  let a = tr.slice(0,14).reduce((x,y)=>x+y,0)/14; for (let i = 14; i < tr.length; i++) a = (a*13+tr[i])/14;
-  const unit = a * last;
-  let sup = null, res = null;
+  let at = tr.slice(0,14).reduce((x,y)=>x+y,0)/14; for (let i = 14; i < tr.length; i++) at = (at*13+tr[i])/14;
+  const unit = at * last, dx = adxCalc(h, l, c);
+  // swing pivots (5-bar fractals) above and below price, nearest first
+  const res = [], sup = [];
   for (let i = n-2; i >= Math.max(2, n-150); i--) {
-    if (h[i] > h[i-1] && h[i] > h[i-2] && h[i] >= h[i+1] && h[i] >= h[i+2] && h[i] > last && (res == null || h[i] < res)) res = h[i];
-    if (l[i] < l[i-1] && l[i] < l[i-2] && l[i] <= l[i+1] && l[i] <= l[i+2] && l[i] < last && (sup == null || l[i] > sup)) sup = l[i];
+    if (h[i] > h[i-1] && h[i] > h[i-2] && h[i] >= h[i+1] && h[i] >= h[i+2] && h[i] > last) res.push(h[i]);
+    if (l[i] < l[i-1] && l[i] < l[i-2] && l[i] <= l[i+1] && l[i] <= l[i+2] && l[i] < last) sup.push(l[i]);
   }
+  res.sort((a, b) => a - b); sup.sort((a, b) => b - a);
+  const lo10 = Math.min(...l.slice(-11, -1)), hi10 = Math.max(...h.slice(-11, -1));
   const avgV = v.slice(-21, -1).reduce((x,y)=>x+y,0)/20, relVol = avgV ? v[n-1]/avgV : null;
-  let s = 0;
-  s += last > e20 ? 1 : -1; s += e20 > e50 ? 1 : -1; s += hist > 0 ? 1 : -1; s += hist > histPrev ? 0.5 : -0.5; s += r > 55 ? 0.5 : r < 45 ? -0.5 : 0;
-  return {last, e20, e50, e200, rsi:r, hist, histPrev, pctB, unit, sup, res, relVol, score:s};
+  const trend = last > e50 && e20 > e50 ? 1 : last < e50 && e20 < e50 ? -1 : 0;
+  return {last, e20, e50, rsi:r, hist, histPrev, pctB, unit, adx:dx ? dx.adx : null, res, sup, lo10, hi10, relVol, trend};
 }
-function setup(a, higher){
+const STOP_FLOOR = {scalp:0.0012, day:0.003, swing:0.01, position:0.025};
+const TFNAME = {scalp:'scalp', day:'day', swing:'swing', position:'position'};
+// one setup per market and timeframe: trade only clear, strong trends that the bigger timeframe agrees with,
+// enter near the 20 EMA, stop beyond structure, and only when the first target pays at least 1.5× the risk
+function setup(a, hi, tfk, hiK, stocky){
   if (!a) return null;
-  const p = a.last, u = a.unit || p * 0.003, why = [], warn = [];
-  const trend = a.e20 > a.e50 ? 'up' : 'down';
-  why.push(`Price ${p > a.e20 ? 'above' : 'below'} the 20 EMA (${usd(a.e20)}); 20 EMA ${trend === 'up' ? 'above' : 'below'} the 50 (${usd(a.e50)}), so the trend is ${trend}.`);
-  why.push(`MACD ${a.hist > 0 ? 'positive' : 'negative'} and ${a.hist > a.histPrev ? 'rising' : 'falling'}; RSI ${a.rsi.toFixed(0)}${a.relVol ? `; last candle traded ${a.relVol.toFixed(1)}× its average volume` : ''}.`);
-  const side = a.score >= 1 ? 'Long' : a.score <= -1 ? 'Short' : 'Wait';
-  if (side === 'Wait') return {side, score:a.score, kind:'No trade', entry:null, stop:null, t1:null, t2:null, rr:null, conf:'—', trigLong:a.res, trigShort:a.sup,
-    why:why.concat([`Signals are mixed (score ${a.score.toFixed(1)}). Go long on a break above ${usd(a.res)}, short on a break below ${usd(a.sup)}.`]), warn};
-  let entry, stop, t1, t2, kind;
-  if (side === 'Long') {
-    const stretched = a.rsi > 70 || a.pctB > 1 || (p - a.e20) > 2*u;
-    entry = stretched ? Math.max(a.e20, p - 2*u) : p; kind = stretched ? 'Pullback limit' : 'Now';
-    const base = (a.sup != null && a.sup < entry && entry - a.sup <= 3*u) ? a.sup - 0.5*u : entry - 1.5*u;
-    stop = Math.min(base, entry - 0.75*u); const R = entry - stop;
-    t1 = (a.res != null && a.res > entry + 0.8*R) ? a.res : entry + 1.5*R; t2 = Math.max(entry + 3*R, t1 + R);
-    if (stretched) warn.push('Price is stretched, so wait for the pullback entry instead of chasing.');
-  } else {
-    const stretched = a.rsi < 30 || a.pctB < 0 || (a.e20 - p) > 2*u;
-    entry = stretched ? Math.min(a.e20, p + 2*u) : p; kind = stretched ? 'Bounce limit' : 'Now';
-    const base = (a.res != null && a.res > entry && a.res - entry <= 3*u) ? a.res + 0.5*u : entry + 1.5*u;
-    stop = Math.max(base, entry + 0.75*u); const R = stop - entry;
-    t1 = (a.sup != null && a.sup < entry - 0.8*R) ? a.sup : entry - 1.5*R; t2 = Math.min(entry - 3*R, t1 - R);
-    t1 = Math.max(t1, entry * 0.25); t2 = Math.max(t2, entry * 0.12); if (t2 >= t1) t2 = t1 * 0.9;
-    if (stretched) warn.push('Price is already oversold, so wait for a bounce into the entry before shorting.');
-  }
-  const rr = Math.abs(t1 - entry) / Math.abs(entry - stop);
-  const conf = Math.abs(a.score) >= 3 ? 'High' : Math.abs(a.score) >= 2 ? 'Medium' : 'Low';
-  if (rr < 1.45) warn.push(`R:R to target 1 is only ${rr.toFixed(1)}, below the 1.5 minimum.`);
-  if (higher && higher.side !== 'Wait' && higher.side !== side) warn.push(`This is against the ${higher.label} ${higher.side.toLowerCase()} setup, so trade it smaller or skip it.`);
-  if (higher && higher.side === side) why.push(`It lines up with the ${higher.label} setup, which is also ${side.toLowerCase()}.`);
-  return {side, score:a.score, entry, stop, t1, t2, rr, conf, kind, why, warn};
+  const p = a.last, u = a.unit || p * 0.003, F = v => usd(v);
+  const why = [], warn = [];
+  const wait = (reason, extra) => ({side:'Wait', reason, kind:'No trade', entry:null, stop:null, t1:null, t2:null, rr:null, grade:'—', conf:'—', score:0,
+    trigLong:a.res[0] ?? null, trigShort:a.sup[0] ?? null, why:[reason].concat(extra || []), warn:[]});
+  const adxTxt = a.adx == null ? 'n/a' : a.adx.toFixed(0);
+  if (!a.trend) return wait('No clear trend: price is between the 20 and 50 EMAs.', [`Watch for a break above ${F(a.res[0])} or below ${F(a.sup[0])}.`]);
+  if (a.adx != null && a.adx < 18) return wait(`Trend too weak (ADX ${adxTxt}, needs 18+). Choppy conditions stop out trend trades.`);
+  const side = a.trend > 0 ? 'Long' : 'Short', dir = a.trend;
+  if (hi && hi.trend && hi.trend !== dir) return wait(`Counter-trend: the ${TFNAME[hiK]} trend is ${hi.trend > 0 ? 'up' : 'down'}. Skipping ${side.toLowerCase()}s against it.`);
+  // entry
+  const stretch = (p - a.e20) / u * dir;
+  const hot = dir > 0 ? a.rsi > 75 : a.rsi < 25;
+  if (stretch > 3) return wait(`Too extended: price is ${stretch.toFixed(1)} ATR from the 20 EMA. Wait for a pullback toward ${F(a.e20)}.`);
+  let entry, kind;
+  if (stretch <= 0.6 && !hot) { entry = p; kind = 'Now'; }
+  else { entry = a.e20 + 0.2 * u * dir; kind = dir > 0 ? 'Pullback limit' : 'Bounce limit'; warn.push(`Price is stretched${hot ? ` (RSI ${a.rsi.toFixed(0)})` : ''}. Wait for the limit at ${F(entry)} instead of chasing.`); }
+  // stop: beyond the last 10-bar swing, at least 1 ATR and a minimum % for the timeframe
+  const floor = STOP_FLOOR[tfk] * entry;
+  let stop = dir > 0 ? Math.min(a.lo10 - 0.3 * u, entry - u, entry - floor) : Math.max(a.hi10 + 0.3 * u, entry + u, entry + floor);
+  const R = Math.abs(entry - stop);
+  if (R > 4 * u && R > 2.5 * floor) warn.push(`Wide stop (${(R / entry * 100).toFixed(2)}% away), so size down.`);
+  // targets: nearest structure beyond the entry
+  const levels = dir > 0 ? a.res.filter(x => x > entry + 0.3 * R) : a.sup.filter(x => x < entry - 0.3 * R);
+  const firstLvl = levels[0];
+  if (firstLvl != null && Math.abs(firstLvl - entry) < 1.5 * R) return wait(`${dir > 0 ? 'Resistance' : 'Support'} at ${F(firstLvl)} is too close: target 1 would pay under 1.5× the risk.`, [`A clean break ${dir > 0 ? 'above' : 'below'} ${F(firstLvl)} would open a ${side.toLowerCase()}.`]);
+  const t1 = firstLvl != null && Math.abs(firstLvl - entry) <= 4 * R ? firstLvl : entry + dir * 2 * R;
+  let t2 = entry + dir * Math.max(3 * R, Math.abs(t1 - entry) + R);
+  if (dir < 0) t2 = Math.max(t2, entry * 0.1);
+  const rr = Math.abs(t1 - entry) / R;
+  // grade
+  const momOk = dir > 0 ? a.hist > 0 && a.hist >= a.histPrev : a.hist < 0 && a.hist <= a.histPrev;
+  let pts = 0;
+  if (hi && hi.trend === dir) { pts++; why.push(`The ${TFNAME[hiK]} trend agrees (${hi.trend > 0 ? 'up' : 'down'}).`); } else if (hiK) why.push(`The ${TFNAME[hiK]} trend is neutral.`);
+  if (a.adx >= 25) { pts++; why.push(`Strong trend: ADX ${adxTxt}.`); } else why.push(`Moderate trend: ADX ${adxTxt}.`);
+  if (momOk) { pts++; why.push(`MACD momentum is building in the trade's direction.`); } else warn.push('MACD momentum is fading. Wait for it to turn back before entering.');
+  if (rr >= 2) pts++;
+  why.push(`20 EMA ${F(a.e20)} ${dir > 0 ? 'above' : 'below'} 50 EMA ${F(a.e50)}; RSI ${a.rsi.toFixed(0)}.`);
+  why.push(`Stop sits beyond the last swing ${dir > 0 ? 'low' : 'high'} (${F(dir > 0 ? a.lo10 : a.hi10)}). Target 1 is ${firstLvl != null && t1 === firstLvl ? 'the next swing level' : '2× the risk'}.`);
+  let grade = pts >= 3 ? 'A' : pts === 2 ? 'B' : 'C';
+  if (stocky && grade === 'A') { grade = 'B'; }
+  const score = dir * ({A:3, B:2, C:1}[grade] + Math.min(rr, 4) / 4);
+  return {side, kind, entry, stop, t1, t2, rr, grade, conf:grade, score, why, warn, reason:'', trigLong:null, trigShort:null};
 }
 
 /* ---------- Bitget markets: crypto, semis, US indices, big tech, macro (all USDT-M futures) ---------- */
@@ -517,7 +568,7 @@ const U = [
 const M = {};
 for (const [group, sym, label, name, fx] of U) M[sym] = {sym, group, label, name, fx:!!fx, tick:null, bars:{}, setups:{}, filled:{}, bad:false};
 const STRIP = ['BTCUSDT','ETHUSDT','SOLUSDT','SP500USDT','NDX100USDT','SOXLUSDT','NVDAUSDT','XAUUSDT','DXYUSDT'];
-const WHALES = {BTCUSDT:100000, ETHUSDT:100000, SOLUSDT:50000, SOXLUSDT:50000, NVDAUSDT:50000, QQQUSDT:50000, XAUUSDT:100000};
+const WHALES = {BTCUSDT:25000, ETHUSDT:25000, SOLUSDT:10000, SOXLUSDT:10000, SOXXUSDT:10000, NVDAUSDT:10000, QQQUSDT:10000, SP500USDT:10000, XAUUSDT:25000};
 const STOCKY = new Set(['semis','index','tech']);
 const lastPx = {};
 const prints = new Map();
@@ -657,13 +708,14 @@ setInterval(() => {
 
 /* setups */
 function computeSetups(){
-  for (const s in M) {
-    const m = M[s]; if (m.bad) continue;
-    for (let i = TFS.length - 1; i >= 0; i--) {
-      const tf = TFS[i], hi = i < TFS.length - 1 && m.setups[TFS[i+1].k] ? {...m.setups[TFS[i+1].k], label:TFS[i+1].label} : null;
-      m.setups[tf.k] = setup(analyze(m.bars[tf.k]), hi);
-    }
-    if (m.sym === 'SOXLUSDT' && m.setups[curTf]) m.setups[curTf].warn.push('SOXL is 3× leveraged and resets daily. Size it at about a third of a normal position.');
+  const closed = !/\bon\b/.test($('mktDot').className);
+  for (const sym in M) {
+    const m = M[sym]; if (m.bad) continue;
+    const an = {}; for (const tf of TFS) an[tf.k] = analyze(m.bars[tf.k]); m.an = an;
+    TFS.forEach((tf, i) => { const hk = TFS[i+1] ? TFS[i+1].k : null; m.setups[tf.k] = setup(an[tf.k], hk ? an[hk] : null, tf.k, hk, STOCKY.has(m.group) && closed); });
+    const su = m.setups[curTf];
+    if (sym === 'SOXLUSDT' && su && su.side !== 'Wait') su.warn.push('SOXL is 3× leveraged and resets daily. Size it at about a third of a normal position.');
+    if (su && su.side !== 'Wait' && STOCKY.has(m.group) && closed) su.warn.unshift('US market closed: this is Bitget\'s 24/7 price and can gap at the open. Grade capped at B.');
   }
 }
 
@@ -699,21 +751,20 @@ function selectMarket(sym, scroll){
 }
 
 /* scanner table */
+const waitTag = r => /No clear trend/.test(r) ? 'no trend' : /too weak/.test(r) ? 'weak trend' : /Counter-trend/.test(r) ? 'counter-trend' : /extended/.test(r) ? 'too extended' : /too close/.test(r) ? 'level too close' : '';
 function renderScanner(){
   const rows = Object.values(M).filter(m => !m.bad && (curGroup === 'all' || m.group === curGroup));
   const order = U.map(u => u[1]);
   rows.sort((a, b) => {
     if (sortMode === 'list') return order.indexOf(a.sym) - order.indexOf(b.sym);
-    const sa = a.setups[curTf], sb = b.setups[curTf];
-    const va = sa ? (sa.side === 'Wait' ? 0 : Math.abs(sa.score) + (sa.rr >= 1.5 ? 0.5 : 0) + (sa.warn.some(w => w.startsWith('This is against')) ? -1 : 0)) : -1;
-    const vb = sb ? (sb.side === 'Wait' ? 0 : Math.abs(sb.score) + (sb.rr >= 1.5 ? 0.5 : 0) + (sb.warn.some(w => w.startsWith('This is against')) ? -1 : 0)) : -1;
+    const va = a.setups[curTf] ? Math.abs(a.setups[curTf].score) : -1, vb = b.setups[curTf] ? Math.abs(b.setups[curTf].score) : -1;
     return vb - va;
   });
   $('scanCount').textContent = `${rows.length} markets`;
   $('scanBody').innerHTML = rows.map(m => {
     const t = m.tick, su = m.setups[curTf], ch = t && t.open ? (t.last / t.open - 1) * 100 : null;
     const dots = TFS.map(tf => { const x = m.setups[tf.k]; return `<i class="tfdot ${x ? sideCls(x.side) : 'muted'}" title="${tf.name}: ${x ? x.side : 'loading'}">${x ? (x.side === 'Long' ? '▲' : x.side === 'Short' ? '▼' : '•') : '·'}</i>`; }).join('');
-    const setupCell = !su ? `<span class="muted">${m.filled[curTf] === 'failed' ? 'no data' : 'loading…'}</span>` : `<b class="${sideCls(su.side)}">${su.side}</b>${su.side !== 'Wait' && su.kind !== 'Now' ? `<div class="muted" style="font-size:11px">${su.kind.toLowerCase()}</div>` : ''}`;
+    const setupCell = !su ? `<span class="muted">${m.filled[curTf] === 'failed' ? 'no data' : 'loading…'}</span>` : su.side === 'Wait' ? `<span class="warn">Wait</span><div class="muted" style="font-size:11px">${waitTag(su.reason)}</div>` : `<b class="${sideCls(su.side)}">${su.side}</b> <span class="grade g${su.grade}">${su.grade}</span>${su.kind !== 'Now' ? `<div class="muted hide-s" style="font-size:11px">${su.kind.toLowerCase()}</div>` : ''}`;
     const w = su && su.side !== 'Wait';
     return `<tr data-sym="${m.sym}" tabindex="0" class="${m.sym === sel ? 'selrow' : ''}">
       <td><b>${esc(m.label)}</b><div class="muted" style="font-size:11px">${esc(m.name)}</div></td>
@@ -742,13 +793,13 @@ function renderDetail(){
     side.className = 'pill ' + (su.side === 'Long' ? 'p-bull' : su.side === 'Short' ? 'p-bear' : 'p-neu');
     const w = su.side !== 'Wait';
     set('dEntry', w ? fmtP(m, su.entry) : '—'); set('dStop', w ? fmtP(m, su.stop) : '—'); set('dT1', w ? fmtP(m, su.t1) : '—'); set('dT2', w ? fmtP(m, su.t2) : '—');
-    set('dMeta', w ? `${tf.name} · R:R ${su.rr.toFixed(1)} to target 1 · confidence ${su.conf} · score ${su.score.toFixed(1)}` : `${tf.name} · score ${su.score.toFixed(1)}: no edge. Wait for a trigger.`);
+    set('dMeta', w ? `${tf.name} · grade ${su.grade} · R:R ${su.rr.toFixed(1)} to target 1 · risk ${(Math.abs(su.entry - su.stop) / su.entry * 100).toFixed(2)}% to stop` : `${tf.name} · no trade right now`);
     const ul = $('dWhy'); ul.replaceChildren();
     const notes = [...su.warn.map(t => [t, 'warn']), ...su.why.map(t => [t, ''])];
-    if (STOCKY.has(m.group) && !/\bon\b/.test($('mktDot').className)) notes.unshift(['The US market is closed, so this is Bitget\'s 24/7 price. It can gap when the real market reopens.', 'warn']);
     for (const [t, c] of notes) { const li = document.createElement('li'); li.className = c; li.textContent = t; ul.append(li); }
   }
-  $('dTfs').innerHTML = TFS.map(t => { const x = m.setups[t.k]; return `<button type="button" data-tf="${t.k}" aria-pressed="${t.k === curTf}"><span class="${x ? sideCls(x.side) : 'muted'}">${x ? x.side : '…'}</span> ${t.name.split(' · ')[1]}${x && x.side !== 'Wait' ? ' · ' + x.rr.toFixed(1) + 'R' : ''}</button>`; }).join('');
+  $('dTfs').innerHTML = TFS.map(t => { const x = m.setups[t.k]; return `<button type="button" data-tf="${t.k}" aria-pressed="${t.k === curTf}"><span class="${x ? sideCls(x.side) : 'muted'}">${x ? x.side : '…'}</span> ${t.name.split(' · ')[1]}${x && x.side !== 'Wait' ? ' · ' + x.grade : ''}</button>`; }).join('');
+  renderCalc();
 }
 $('dTfs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTf(b.dataset.tf); });
 function paintDetailPrice(){
@@ -760,12 +811,96 @@ function paintDetailPrice(){
   $('dInfo').textContent = [t.bid && t.ask ? `bid ${fmtP(m, t.bid)} · ask ${fmtP(m, t.ask)}` : '', t.funding != null ? `funding ${(t.funding * 100).toFixed(4)}%` : '', t.vol ? `24h vol ${compact(t.vol)}` : ''].filter(Boolean).join(' · ');
 }
 
+
+/* position size calculator for the selected setup */
+const CALC = store.get('md.calc', {acct:'1000', risk:'1'});
+$('cAcct').value = CALC.acct; $('cRisk').value = CALC.risk;
+for (const id of ['cAcct','cRisk']) $(id).addEventListener('input', () => { CALC.acct = $('cAcct').value; CALC.risk = $('cRisk').value; store.set('md.calc', CALC); renderCalc(); });
+function renderCalc(){
+  const m = M[sel], su = m.setups[curTf], out = $('cOut');
+  const acct = parseFloat(String($('cAcct').value).replace(/,/g, '')), risk = parseFloat($('cRisk').value);
+  if (!su || su.side === 'Wait') { out.textContent = 'No trade on this timeframe, so there\'s nothing to size.'; return; }
+  if (!(acct > 0) || !(risk > 0)) { out.textContent = 'Enter your account size and risk % to size this trade.'; return; }
+  const riskUsd = acct * risk / 100, per = Math.abs(su.entry - su.stop), qty = riskUsd / per, notional = qty * su.entry, lev = notional / acct;
+  const unit = m.fx ? '' : ' ' + m.label.replace(/\s.*$/, '');
+  out.innerHTML = `Risk <b>$${riskUsd.toFixed(2)}</b> → size <b>${qty < 10 ? qty.toPrecision(3) : Math.round(qty).toLocaleString('en-US')}${esc(unit)}</b> · notional <b>${compact(notional)}</b> · needs <b>${lev < 0.1 ? '<0.1' : lev.toFixed(1)}×</b> leverage<br><span class="up">+$${(qty * Math.abs(su.t1 - su.entry)).toFixed(2)} at T1</span> · <span class="up">+$${(qty * Math.abs(su.t2 - su.entry)).toFixed(2)} at T2</span> · <span class="down">−$${riskUsd.toFixed(2)} at stop</span>${lev > 10 ? '<br><span class="warn">That\'s high leverage. Consider a smaller risk % or skipping this one.</span>' : ''}`;
+}
+
+
+/* market map (Bitget 24h change) */
+function renderMap(){
+  const groups = GROUPS.filter(g => g[0] !== 'all');
+  $('mapGrid').innerHTML = groups.map(([g, name]) => `<div class="mapgrp"><h3>${name}</h3><div class="tiles">${Object.values(M).filter(m => m.group === g && !m.bad).map(m => {
+    const t = m.tick, ch = t && t.open ? (t.last / t.open - 1) * 100 : null, k = ch == null ? 0 : Math.max(-1, Math.min(1, ch / 3));
+    const bg = ch == null ? 'var(--panel2)' : k >= 0 ? `rgba(95,211,154,${0.12 + 0.55 * k})` : `rgba(255,127,127,${0.12 + 0.55 * -k})`;
+    return `<button type="button" class="tile" data-sym="${m.sym}" style="background:${bg}"><b>${esc(m.label)}</b><span class="num">${ch == null ? '—' : pct(ch, 2)}</span></button>`;
+  }).join('')}</div></div>`).join('');
+}
+$('mapGrid').addEventListener('click', e => { const t = e.target.closest('[data-sym]'); if (t) selectMarket(t.dataset.sym, true); });
+setInterval(() => { if (!document.hidden) renderMap(); }, 5000); renderMap();
+
+/* US economic calendar (Forex Factory, refreshed into the repo by a scheduled GitHub job) */
+let calItems = [], calHighOnly = true;
+async function loadCal(){
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/rupanidakshu123-max/market-desk/main/calendar.json?t=' + Math.floor(Date.now() / 6e5), {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    calItems = (await r.json()).filter(x => x.country === 'USD' && (x.impact === 'High' || x.impact === 'Medium')).map(x => ({...x, t:Date.parse(x.date)})).sort((a, b) => a.t - b.t);
+  } catch (e) { calItems = null; }
+  renderCal();
+}
+function renderCal(){
+  const box = $('calBox');
+  if (calItems === null) { box.innerHTML = '<p class="empty">Calendar not available yet. It refreshes every few hours.</p>'; return; }
+  const list = calItems.filter(x => !calHighOnly || x.impact === 'High');
+  if (!list.length) { box.innerHTML = '<p class="empty">No US events this week at this impact level.</p>'; return; }
+  const now = Date.now(), next = list.find(x => x.t > now);
+  let day = '', html = '';
+  for (const x of list) {
+    const d = new Date(x.t), dl = d.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
+    if (dl !== day) { day = dl; html += `<h4 class="calday">${esc(dl)}</h4>`; }
+    const past = x.t < now - 30 * 60e3;
+    html += `<div class="calrow${past ? ' past' : ''}${x === next ? ' next' : ''}"><span class="num caltime">${d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span><span class="imp ${x.impact === 'High' ? 'hi' : 'md'}" title="${esc(x.impact)} impact"></span><span class="calt">${esc(x.title)}${x === next ? ' <span class="pill p-neu" style="font-size:11px">next</span>' : ''}</span><span class="muted num calfp">${x.actual ? 'act ' + esc(x.actual) + ' · ' : ''}${x.forecast ? 'f ' + esc(x.forecast) + ' · ' : ''}${x.previous ? 'p ' + esc(x.previous) : ''}</span></div>`;
+  }
+  box.innerHTML = html;
+}
+$('calHigh').addEventListener('click', () => { calHighOnly = true; $('calHigh').setAttribute('aria-pressed', 'true'); $('calAll').setAttribute('aria-pressed', 'false'); renderCal(); });
+$('calAll').addEventListener('click', () => { calHighOnly = false; $('calAll').setAttribute('aria-pressed', 'true'); $('calHigh').setAttribute('aria-pressed', 'false'); renderCal(); });
+loadCal(); setInterval(loadCal, 30 * 60e3); setInterval(renderCal, 60e3);
+
+
+/* positioning: open interest, funding, long/short accounts, taker flow */
+const POS_SYMS = ['BTCUSDT','ETHUSDT','SOLUSDT','SOXXUSDT','SOXLUSDT'];
+const POS = {};
+async function loadPos(){
+  for (const s of POS_SYMS) {
+    const P = POS[s] = POS[s] || {};
+    try { const j = await getJSON(`https://api.bitget.com/api/v2/mix/market/open-interest?symbol=${s}&productType=usdt-futures`); const x = j.data && j.data.openInterestList && j.data.openInterestList[0]; if (x) P.oi = +x.size; } catch (e) {}
+    try { const j = await getJSON(`https://api.bitget.com/api/v2/mix/market/account-long-short?symbol=${s}&period=1h`); const a = j.data; if (Array.isArray(a) && a.length) P.longAcc = +a[a.length - 1].longAccountRatio; } catch (e) {}
+    try { const j = await getJSON(`https://api.bitget.com/api/v2/mix/market/taker-buy-sell?symbol=${s}&period=1h`); const a = j.data; if (Array.isArray(a) && a.length) { const x = a[a.length - 1], b = +x.buyVolume, se = +x.sellVolume; P.takerBuy = b + se ? b / (b + se) : null; } } catch (e) {}
+    await new Promise(r => setTimeout(r, 150));
+  }
+  renderPos();
+}
+function renderPos(){
+  $('posBody').innerHTML = POS_SYMS.map(s => {
+    const m = M[s], P = POS[s] || {}, px = m.tick ? m.tick.last : null, f = m.tick && m.tick.funding != null ? m.tick.funding * 100 : null;
+    const la = P.longAcc, tb = P.takerBuy;
+    return `<tr><td><b>${esc(m.label)}</b></td><td class="r num">${P.oi && px ? compact(P.oi * px) : '—'}</td>
+      <td class="r num ${f == null ? '' : f > 0.03 ? 'down' : f < -0.01 ? 'up' : ''}">${f == null ? '—' : f.toFixed(4) + '%'}</td>
+      <td class="r num ${la == null ? '' : la > 0.7 ? 'warn' : ''}">${la == null ? '<span class="muted">n/a</span>' : (la * 100).toFixed(0) + '%'}</td>
+      <td class="r num ${tb == null ? '' : tb > 0.55 ? 'up' : tb < 0.45 ? 'down' : ''}">${tb == null ? '<span class="muted">n/a</span>' : (tb * 100).toFixed(0) + '%'}</td></tr>`;
+  }).join('');
+}
+loadPos(); setInterval(() => { if (!document.hidden) loadPos(); }, 120e3);
+
 /* main loop */
 function volProxy(){
   const b = (M.SP500USDT.bars.day || []).slice(-97); if (b.length < 40) return;
   const r = []; for (let i = 1; i < b.length; i++) r.push(Math.log(b[i].c / b[i-1].c));
   const mu = r.reduce((x, y) => x + y, 0) / r.length, sd = Math.sqrt(r.reduce((x, y) => x + (y - mu) ** 2, 0) / (r.length - 1));
-  $('volProxy').textContent = (sd * Math.sqrt(96 * 252) * 100).toFixed(1) + '%';
+  const v = sd * Math.sqrt(96 * 252) * 100; $('volProxy').textContent = v.toFixed(1) + '%'; $('volBig').textContent = v.toFixed(1) + '%';
+  $('volLbl').textContent = v < 12 ? 'calm' : v < 20 ? 'normal' : v < 30 ? 'nervous' : 'fear';
 }
 function tick(){
   if (!dirty) return; dirty = false;
@@ -983,17 +1118,6 @@ function renderLiqs(){
 }
 setInterval(renderLiqs, 15000);
 
-/* ---------- BTC on-chain ---------- */
-const chain = new Map();
-async function loadChain(){
-  const txs = await getJSON('https://mempool.space/api/mempool/recent');
-  for(const t of txs) if(t.value >= 10e8 && !chain.has(t.txid)) chain.set(t.txid, {ts:Date.now(), btc:t.value / 1e8});
-  const list = [...chain.entries()].sort((a, b) => b[1].ts - a[1].ts).slice(0, 40);
-  $('chainBody').innerHTML = list.length ? list.map(([id, x]) =>
-    `<tr><td class="num">${tlocal(x.ts)}</td><td><a href="https://mempool.space/tx/${esc(id)}" target="_blank" rel="noopener">${esc(id.slice(0, 10))}…</a></td><td class="r num">${x.btc.toLocaleString('en-US', {maximumFractionDigits:2})}</td><td class="r num">${lastPx.BTC ? compact(x.btc * lastPx.BTC) : '—'}</td></tr>`).join('')
-    : '<tr><td colspan="4" class="empty">Watching the mempool. Large transfers appear here as they are sampled.</td></tr>';
-}
-
 /* ---------- watched wallets ---------- */
 let wallets = store.get('md.wallets', [
   {label:'Binance cold wallet #1 (largest BTC address)', addr:'34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo', chain:'BTC'},
@@ -1182,7 +1306,6 @@ async function refresh(force){
   if(busy) return; busy = true; left = 60;
   try{
     await Promise.allSettled([
-      loadChain().catch(() => { $('chainBody').innerHTML = '<tr><td colspan="4" class="muted">mempool.space unreachable. Retrying.</td></tr>'; }),
       loadWallets(),
       loadInsiders(force).catch(e => { $('insiderBox').innerHTML = `<p class="down">Finnhub error: ${esc(e.message)}</p>` + insiderLinks(); })
     ]);

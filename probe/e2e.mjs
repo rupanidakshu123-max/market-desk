@@ -17,7 +17,9 @@ async function shoot(w, h, name){
       setupsAll:all.filter(m => ['scalp','day','swing','position'].every(k => m.setups[k])).length,
       waits:all.filter(m => m.setups.day && m.setups.day.side === 'Wait').length, longs:all.filter(m => m.setups.day && m.setups.day.side === 'Long').length, shorts:all.filter(m => m.setups.day && m.setups.day.side === 'Short').length,
       rr:all.map(m => m.setups.day && m.setups.day.rr).filter(Boolean).map(x => +x.toFixed(1)),
-      news:document.getElementById('newsUpdated')?.textContent, insiders:document.getElementById('insiderBox')?.innerText.slice(0, 160),
+      news:document.getElementById('newsUpdated')?.textContent, newsTop:[...document.querySelectorAll('#newsW li')].slice(0,6).map(li=>li.innerText.replace(/\n/g,' — ').slice(0,90)),
+      cal:document.getElementById('calBox')?.innerText.slice(0,300), pos:document.getElementById('posBody')?.innerText.replace(/\s+/g,' '), prints:document.querySelectorAll('#printsBody tr').length,
+      grades:all.map(m => m.setups.day && (m.setups.day.side === 'Wait' ? 'W' : m.setups.day.grade)).join(''), calc:document.getElementById('cOut')?.innerText, meta:document.getElementById('dMeta')?.innerText, insiders:document.getElementById('insiderBox')?.innerText.slice(0, 160),
       chain:document.getElementById('chainBody')?.innerText.slice(0, 160), wallets:document.getElementById('walletBody')?.innerText.slice(0, 200)};
   });
   console.log('REVIEW', name, 'firstPriceMs', firstPrice, JSON.stringify(info));
