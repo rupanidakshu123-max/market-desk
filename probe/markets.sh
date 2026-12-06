@@ -2,16 +2,14 @@ python3 - <<'P'
 import json,urllib.request,time
 B='https://api.bitget.com'
 def g(u): return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'})))
-out={}
 for s in ['BTCUSDT','ETHUSDT','SOLUSDT','HYPEUSDT','MSTRUSDT']:
-  try:
-    t=g(f'{B}/api/v2/mix/market/ticker?symbol={s}&productType=usdt-futures')['data'][0]
-    d=g(f'{B}/api/v2/mix/market/candles?symbol={s}&productType=usdt-futures&granularity=1D&limit=90')['data']
-    h=g(f'{B}/api/v2/mix/market/candles?symbol={s}&productType=usdt-futures&granularity=4H&limit=200')['data']
-    try: tiers=g(f'{B}/api/v2/mix/market/query-position-lever?symbol={s}&productType=usdt-futures')['data']
-    except Exception as e: tiers=str(e)
-    out[s]=dict(last=t['lastPr'],mark=t['markPrice'],chg=t['change24h'],lo=t['low24h'],hi=t['high24h'],fund=t['fundingRate'],d=[[x[0],x[4],x[2],x[3]] for x in d],h=[[x[0],x[4]] for x in h],tiers=tiers)
-  except Exception as e: out[s]=str(e)
-  time.sleep(0.3)
-print('JSON'+json.dumps(out))
+  t=g(f'{B}/api/v2/mix/market/ticker?symbol={s}&productType=usdt-futures')['data'][0]
+  print('TK',s,t['markPrice'],'hi24',t['high24h'],'lo24',t['low24h'],'fund',t['fundingRate'])
+for s,gr,n in [('BTCUSDT','1H',12),('MSTRUSDT','1H',12),('MSTRUSDT','1D',12)]:
+  for x in g(f'{B}/api/v2/mix/market/candles?symbol={s}&productType=usdt-futures&granularity={gr}&limit={n+2}')['data'][-n:]: print('C',s,gr,time.strftime('%m-%d %H:%M',time.gmtime(int(x[0])/1000)),x[1:5])
+d=g(B+'/api/v2/mix/market/merge-depth?symbol=BTCUSDT&productType=usdt-futures&precision=scale2&limit=max')['data']
+ak={}
+for p,q in d['asks']: p=float(p);k=int(p//250)*250; ak[k]=ak.get(k,0)+p*float(q)
+print('BTCASKS',[(k,round(v/1e6,1)) for k,v in sorted(ak.items())][:12])
+print('ACC',[x['longAccountRatio'] for x in g(B+'/api/v2/mix/market/account-long-short?symbol=BTCUSDT&period=1h')['data'][-4:]])
 P
