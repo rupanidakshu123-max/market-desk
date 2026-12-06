@@ -14,7 +14,7 @@ for t in sorted(H):
   tm=time.gmtime(t/1000)
   if tm.tm_hour!=0: continue
   t8=t+7*3600000
-  if t8 not in H or (t-24*3600000) not in H or (t-2*3600000) not in H: continue
+  if any(k not in H for k in (t8,t-24*3600000,t-2*3600000,t-3600000)): continue
   o=H[t][0]; c=H[t8][1]
   prev24=H[t-3600000][1]/H[t-24*3600000][0]-1
   prev2=H[t-3600000][1]/H[t-2*3600000][0]-1
