@@ -1,8 +1,29 @@
 python3 - <<'P'
 import json,urllib.request,time
+B='https://api.bitget.com'
 def g(u): return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'})))
-t=g('https://api.bitget.com/api/v2/mix/market/ticker?symbol=BTCUSDT&productType=usdt-futures')['data'][0]; print('BTC',t['markPrice'],time.strftime('%H:%M UTC',time.gmtime()))
-now=int(time.time()*1000)
-d=g(f'https://www.deribit.com/api/v2/public/get_volatility_index_data?currency=BTC&resolution=3600&start_timestamp={now-4*3600*1000}&end_timestamp={now}')['result']['data']
-print('DVOL',[round(x[4],1) for x in d[-4:]])
+print('NOW',time.strftime('%H:%M UTC',time.gmtime()))
+for s in ['BTCUSDT','ETHUSDT','MSTRUSDT','SP500USDT','NDX100USDT','NVDAUSDT','SOXLUSDT']:
+  t=g(f'{B}/api/v2/mix/market/ticker?symbol={s}&productType=usdt-futures')['data'][0]; print('TK',s,t['markPrice'],'hi24',t['high24h'],'fund',t['fundingRate'],'oi',t['holdingAmount'])
+def ind(d):
+  c=[float(x[4]) for x in d]
+  gg=[max(c[i]-c[i-1],0) for i in range(1,len(c))];ll=[max(c[i-1]-c[i],0) for i in range(1,len(c))]
+  ag=sum(gg[:14])/14;al=sum(ll[:14])/14
+  for i in range(14,len(gg)): ag=(ag*13+gg[i])/14; al=(al*13+ll[i])/14
+  def ema(n):
+    k=2/(n+1);e=c[0]
+    for v in c: e=v*k+e*(1-k)
+    return round(e)
+  return ema(20),ema(50),round(100-100/(1+ag/al),1)
+for gr,n in (('15m',8),('1H',6),('4H',4)):
+  d=g(f'{B}/api/v2/mix/market/candles?symbol=BTCUSDT&productType=usdt-futures&granularity={gr}&limit=150')['data']
+  for x in d[-n:]: print(gr,time.strftime('%d %H:%M',time.gmtime(int(x[0])/1000)),x[1:5],round(float(x[6])/1e6))
+  print(gr,'EMA20/50/RSI',ind(d))
+print('ACC',[x['longAccountRatio'] for x in g(B+'/api/v2/mix/market/account-long-short?symbol=BTCUSDT&period=1h')['data'][-4:]])
+print('TAKER1h',[(round(float(x['buyVolume'])),round(float(x['sellVolume']))) for x in g(B+'/api/v2/mix/market/taker-buy-sell?symbol=BTCUSDT&period=1h')['data'][-4:]])
+d=g(B+'/api/v2/mix/market/merge-depth?symbol=BTCUSDT&productType=usdt-futures&precision=scale2&limit=max')['data']
+ak={};bk={}
+for p,q in d['asks']: p=float(p);k=int(p//250)*250; ak[k]=ak.get(k,0)+p*float(q)
+for p,q in d['bids']: p=float(p);k=int(p//250)*250; bk[k]=bk.get(k,0)+p*float(q)
+print('ASKS',[(k,round(v/1e6,1)) for k,v in sorted(ak.items())][:6]); print('BIDS',[(k,round(v/1e6,1)) for k,v in sorted(bk.items(),reverse=True)][:6])
 P
