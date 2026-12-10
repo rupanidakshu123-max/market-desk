@@ -1,4 +1,4 @@
-# 1796883420
+# 1796884280
 python3 - <<'P'
 import json,urllib.request,time
 B='https://api.bitget.com'
