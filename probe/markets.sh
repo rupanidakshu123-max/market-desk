@@ -1,4 +1,4 @@
-# 1796878301
+# 1796880286
 python3 - <<'P'
 import json,urllib.request,time
 B='https://api.bitget.com'
@@ -10,7 +10,7 @@ for s in ['XAUUSDT','PAXGUSDT','SOXLUSDT','NVDAUSDT','AVGOUSDT','MUUSDT','BTCUSD
   except Exception as e: print('ERR',s)
 for s in ['XAUUSDT','SOXLUSDT']:
   try:
-    d=g(f'{B}/api/v2/mix/market/candles?symbol={s}&productType=usdt-futures&granularity=1H&limit=14')['data']
+    d=g(f'{B}/api/v2/mix/market/candles?symbol={s}&productType=usdt-futures&granularity=15m&limit=14')['data']
     for x in d[-13:]: print('C',s,time.strftime('%H:%M',time.gmtime(int(x[0])/1000)),x[1:5])
   except Exception as e: print('ERRC',s)
 P
